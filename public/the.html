@@ -15,7 +15,7 @@ needAdmin().then(r => {
   const draw = () => {
     $('#p').replaceChildren(...r.people.filter(p => !$('#d').value || p.dept === $('#d').value).map(p => {
       const k = el('div', 'k'), i = el('img'), t = el('div'); i.src = `/api/qr.svg?id=${p.id}`; i.alt = `Mã QR của ${p.name}`;
-      t.append(el('p', '', r.settings.title), el('b', '', p.name), el('p', '', [p.code, p.dept].filter(Boolean).join(', ')), el('strong', '', p.seat ? `Ghế ${p.seat}` : 'Chưa xếp ghế'));
+      t.append(el('p', '', r.settings.title), el('b', '', p.name), el('p', '', p.dept), el('strong', '', p.seat ? `Ghế ${p.seat}` : 'Chưa xếp ghế'));
       k.append(i, t); return k;
     }));
   };

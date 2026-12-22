@@ -21,11 +21,11 @@ async function needLogin(url) {
       const f = el('form', 'login'), t = el('h1', '', admin ? 'Đăng nhập quản trị' : 'Đăng nhập điểm danh'), m = el('p'), b = el('button', 'main', 'Vào hệ thống');
       const field = (txt, id, type, ac) => { const l = el('label', '', txt), i = el('input'); i.id = id; i.type = type; i.autocomplete = ac; l.append(i); f.append(l); return i; };
       f.append(t);
-      const n = admin ? null : field('Họ tên người quét', 'lgn', 'text', 'name'), c = field(admin ? 'Mã quản trị' : 'Mã đăng nhập', 'lgc', 'password', 'current-password');
+      const n = admin ? null : field('Họ tên người quét (không bắt buộc)', 'lgn', 'text', 'name'), c = field(admin ? 'Mã quản trị' : 'Mã đăng nhập', 'lgc', 'password', 'current-password');
       if (n) n.value = localStorage.getItem('ten') || '';
       m.className = 'err'; m.setAttribute('role', 'alert'); f.append(m, b);
       const rest = [...document.body.children]; rest.forEach(x => { x.dataset.h = x.hidden ? 1 : ''; x.hidden = true; });
-      document.body.append(f); (n && !n.value ? n : c).focus();
+      document.body.append(f); c.focus();
       f.onsubmit = async e => {
         e.preventDefault(); b.disabled = true;
         const r = await api('/api/login', { code: c.value, name: n ? n.value : '' }); b.disabled = false;

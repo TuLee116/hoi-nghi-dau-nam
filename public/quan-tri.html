@@ -11,6 +11,7 @@ nav{display:flex;gap:8px;flex-wrap:wrap}
 .lt{display:flex;gap:10px;margin:10px 0;align-items:center;flex-wrap:wrap}.lt input{flex:1;min-width:200px}.lt select{width:auto}
 .tb{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #e8ebf1;white-space:nowrap}th{background:#eef1f7}td button{min-height:34px;padding:4px 10px;font-size:14px}
 .ck{display:flex;gap:10px;align-items:center}.ck input{width:20px;min-height:20px;margin:0}
+.lnk{display:flex;gap:14px;align-items:center}.lnk img{width:150px;height:150px;border:1px solid var(--line);border-radius:8px;flex:none}
 .y{color:var(--ok);font-weight:600}
 </style></head><body><div class="w">
 <div class="top"><div><p class="mut" id="company"></p><h1 id="title"></h1></div><nav><a class="btn" href="/thiet-ke">Thiết kế sơ đồ</a><a class="btn" href="/man-hinh" target="_blank">Màn chiếu sơ đồ</a><a class="btn" href="/quet" target="_blank">Quét điểm danh</a><a class="btn" href="/the" target="_blank">In thẻ QR</a></nav></div>
@@ -21,27 +22,29 @@ nav{display:flex;gap:8px;flex-wrap:wrap}
 <label class="ck"><input type="checkbox" id="keep"> Giữ sơ đồ hiện tại, chỉ cập nhật danh sách</label>
 <div class="b"><a class="btn" href="/api/mau.xlsx">Tải file mẫu</a><button class="main" id="imp">Nạp file Excel</button><input type="file" id="file" accept=".xlsx" hidden></div>
 <h2 style="margin-top:8px">Mã QR và báo cáo</h2><div class="b"><a class="btn" href="/api/qr.zip">Tải ảnh QR từng người</a><a class="btn" href="/api/baocao.xlsx">Xuất báo cáo Excel</a><button class="bad" id="reset">Xóa kết quả điểm danh</button><a class="btn" href="/api/saoluu.json">Tải bản sao lưu</a></div>
-<h2 style="margin-top:8px">Người được phân công quét</h2><p>Mở trang <b id="lk"></b>, nhập họ tên và mã <b id="staff"></b></p><div><button id="nsc">Đổi mã người quét</button></div></section>
+<h2 style="margin-top:8px">Người được phân công quét</h2><p class="mut">Lễ tân dùng điện thoại quét mã dưới đây một lần là vào thẳng trang quét. Chỉ đưa cho người được phân công.</p>
+<label>Tên người quét (không bắt buộc)<input id="ten" maxlength="60" autocomplete="off"></label>
+<div class="lnk"><img id="lqr" alt="Mã mở trang quét cho lễ tân"><div class="b"><button id="cp">Chép link cho lễ tân</button><button id="nsc">Hủy link cũ, tạo link mới</button></div></div></section>
 <form class="p" id="set"><h2>Thông tin hội nghị</h2><label>Đơn vị<input name="company"></label><label>Tên hội nghị<input name="title"></label><label id="hostL">Địa chỉ máy chủ ghi trong mã QR<select name="host"></select></label><p class="mut" id="hint"></p><div><button>Lưu thông tin</button></div></form></div>
-<h2>Danh sách CBNV</h2><div class="lt"><input id="q" type="search" placeholder="Tìm tên, Mã NV, phòng ban, ghế" aria-label="Tìm trong danh sách"><select id="flt" aria-label="Lọc trạng thái"><option value="">Tất cả</option><option value="1">Có mặt</option><option value="0">Chưa đến</option></select></div>
-<div class="tb"><table><thead><tr><th>Mã NV<th>Họ tên<th>Phòng ban<th>Ghế<th>Trạng thái<th></tr></thead><tbody id="tb"></tbody></table></div>
+<h2>Danh sách CBNV</h2><div class="lt"><input id="q" type="search" placeholder="Tìm tên, email, phòng ban, ghế" aria-label="Tìm trong danh sách"><select id="flt" aria-label="Lọc trạng thái"><option value="">Tất cả</option><option value="1">Có mặt</option><option value="0">Chưa đến</option></select></div>
+<div class="tb"><table><thead><tr><th>Email<th>Họ tên<th>Phòng ban<th>Ghế<th>Trạng thái<th></tr></thead><tbody id="tb"></tbody></table></div>
 </div><script src="/common.js"></script><script>
 let D;
 function msg(t, bad, items) { const m = $('#msg'); m.replaceChildren(); if (!t) return; const d = el('div', 'note' + (bad ? ' bad' : ''), t); if (items) { const u = el('ul'); items.slice(0, 15).forEach(x => u.append(el('li', '', x))); if (items.length > 15) u.append(el('li', '', `… và ${items.length - 15} lỗi khác`)); d.append(u); } m.append(d); }
 function stats() { const n = D.people.filter(p => p.at).length; $('#n').textContent = `${n} / ${D.people.length}`; $('#n2').textContent = `có mặt, sơ đồ có ${D.seats} ghế`; }
 function table() {
   const q = fold($('#q').value), f = $('#flt').value;
-  $('#tb').replaceChildren(...D.people.filter(p => (!f || !!p.at === (f === '1')) && (!q || fold([p.name, p.code, p.dept, p.seat].join(' ')).includes(q))).map(p => {
+  $('#tb').replaceChildren(...D.people.filter(p => (!f || !!p.at === (f === '1')) && (!q || fold([p.name, p.email, p.code, p.dept, p.seat].join(' ')).includes(q))).map(p => {
     const r = el('tr'), a = el('td', 'b'), s = el('button', '', 'Đổi ghế'), c = el('button', '', p.at ? 'Hủy điểm danh' : 'Điểm danh');
     s.onclick = () => { const v = prompt(`Ghế mới cho ${p.name} (để trống nếu bỏ ghế). Ghế đã có người thì hai người đổi chỗ cho nhau.`, p.seat); if (v !== null) act(p, { action: 'seat', seat: v }); };
     c.onclick = () => { if (!p.at || confirm(`Hủy điểm danh của ${p.name}?`)) act(p, { action: p.at ? 'out' : 'in' }); };
-    a.append(s, c); r.append(el('td', '', p.code), el('td', '', p.name), el('td', '', p.dept), el('td', '', p.seat || 'Chưa xếp'), el('td', p.at ? 'y' : 'mut', p.at ? `Có mặt ${hhmm(p.at)}` : 'Chưa đến'), a); return r;
+    a.append(s, c); r.append(el('td', '', p.email), el('td', '', p.name), el('td', '', p.dept), el('td', '', p.seat || 'Chưa xếp'), el('td', p.at ? 'y' : 'mut', p.at ? `Có mặt ${hhmm(p.at)}` : 'Chưa đến'), a); return r;
   }));
 }
-async function act(p, b) { const r = await api(b.action === 'in' ? '/api/manual' : '/api/person', { id: p.id, code: p.code, ...b }); if (r.error) msg(r.error, true); else msg(r.swapped ? `Đã đổi chỗ với ${r.swapped}. Thẻ đã in của hai người ghi ghế cũ.` : ''); }
+async function act(p, b) { const r = await api(b.action === 'in' ? '/api/manual' : '/api/person', { id: p.id, email: p.email, ...b }); if (r.error) msg(r.error, true); else msg(r.swapped ? `Đã đổi chỗ với ${r.swapped}. Thẻ đã in của hai người ghi ghế cũ.` : ''); }
 async function load() {
   const r = await api('/api/admin'); if (!r.people) return; const first = !D; D = r; if (first || D.layout.free) $('#keep').checked = !!D.layout.free; const s = D.settings;
-  $('#company').textContent = s.company; $('#title').textContent = s.title; $('#staff').textContent = s.staffCode; $('#lk').textContent = D.base + '/quet'; $('#hostL').hidden = D.online; $('#vol').hidden = !D.volatile;
+  $('#company').textContent = s.company; $('#title').textContent = s.title; link(); $('#hostL').hidden = D.online; $('#vol').hidden = !D.volatile;
   $('#hint').textContent = D.online ? `Mã QR dùng địa chỉ ${D.base}` : `Chốt địa chỉ này trước khi in thẻ. Mã quản trị cho máy khác: ${s.adminCode}`; $('#sample').hidden = !s.sample;
   $('#os').textContent = s.open ? 'Điểm danh đang mở' : 'Điểm danh đang đóng'; $('#od').textContent = s.open ? 'Người được phân công quét mã của CBNV là ghi nhận.' : 'Quét mã lúc này chưa được ghi nhận.'; $('#open').textContent = s.open ? 'Đóng điểm danh' : 'Mở điểm danh';
   const lost = !D.online && s.host && !D.ips.includes(s.host) && /^[\d.]+$/.test(s.host); $('#ipw').hidden = !lost;
@@ -55,13 +58,17 @@ $('#set').onsubmit = async e => { e.preventDefault(); const f = e.target, r = aw
 $('#imp').onclick = () => $('#file').click();
 $('#file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  if (!confirm(`Nạp "${f.name}" sẽ thay ${$('#keep').checked ? 'danh sách, giữ nguyên sơ đồ hiện tại' : 'cả danh sách và sơ đồ hiện tại'}. Người có Mã NV không đổi vẫn giữ mã QR và kết quả điểm danh. Tiếp tục?`)) return;
+  if (!confirm(`Nạp "${f.name}" sẽ thay ${$('#keep').checked ? 'danh sách, giữ nguyên sơ đồ hiện tại' : 'cả danh sách và sơ đồ hiện tại'}. Người có email không đổi vẫn giữ mã QR và kết quả điểm danh. Tiếp tục?`)) return;
   msg('Đang nạp…'); const r = await api('/api/import' + ($('#keep').checked ? '?keep=1' : ''), f);
   if (r.errors) return msg('Chưa nạp được, dữ liệu cũ vẫn giữ nguyên. Sửa các lỗi sau trong file:', true, r.errors);
   if (r.error) return msg(r.error, true);
-  msg(`Đã nạp ${r.people} CBNV và ${r.seats} ghế.` + (r.auto ? ` Tự xếp ghế cho ${r.auto} người.` : '') + (r.unseated ? ` Còn ${r.unseated} người chưa có ghế vì sơ đồ thiếu chỗ.` : ''), r.unseated);
+  msg(`Đã nạp ${r.people} CBNV và ${r.seats} ghế.` + (r.removed ? ` ${r.added} người mới, ${r.removed} người cũ không còn trong danh sách.` : '') + (r.auto ? ` Tự xếp ghế cho ${r.auto} người.` : '') + (r.unseated ? ` Còn ${r.unseated} người chưa có ghế vì sơ đồ thiếu chỗ.` : ''), r.unseated);
 };
-$('#nsc').onclick = async () => { if (!confirm('Đổi mã? Tất cả người đang quét sẽ phải đăng nhập lại bằng mã mới.')) return; const r = await api('/api/new-staff-code', {}); await load(); msg(r.error || 'Đã đổi mã người quét.', r.error); };
+const linkUrl = () => D.link + ($('#ten').value.trim() ? '&ten=' + encodeURIComponent($('#ten').value.trim()) : '');
+function link() { const u = '/api/link.svg?ten=' + encodeURIComponent($('#ten').value.trim()) + '&v=' + D.settings.staffCode.length + D.link.slice(-3); if ($('#lqr').getAttribute('src') !== u) $('#lqr').src = u; }
+let lt; $('#ten').oninput = () => { clearTimeout(lt); lt = setTimeout(link, 300); };
+$('#cp').onclick = async () => { try { await navigator.clipboard.writeText(linkUrl()); msg('Đã chép link. Gửi riêng cho người được phân công.'); } catch { prompt('Chép link này:', linkUrl()); } };
+$('#nsc').onclick = async () => { if (!confirm('Hủy link cũ? Mọi điện thoại đang quét sẽ phải mở link mới.')) return; const r = await api('/api/new-staff-code', {}); await load(); msg(r.error || 'Đã tạo link mới. Link cũ không dùng được nữa.', r.error); };
 $('#reset').onclick = async () => { if (confirm('Xóa toàn bộ kết quả điểm danh? Bản sao lưu được giữ trong thư mục data.')) { const r = await api('/api/reset', {}); msg(r.error || 'Đã xóa kết quả điểm danh.', r.error); } };
 needAdmin().then(async () => { await load(); const es = new EventSource('/api/events'); es.addEventListener('state', load); es.addEventListener('checkin', e => { const d = JSON.parse(e.data); if (D.people[d.id]) { D.people[d.id].at = d.at; stats(); table(); } }); });
 </script></body></html>

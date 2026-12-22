@@ -1,4 +1,4 @@
-// Trạng thái: items (ghế, nhãn, bàn), bg (ảnh nền), who { Mã NV: id ghế }.
+// Trạng thái: items (ghế, nhãn, bàn), bg (ảnh nền), who { email: id ghế }.
 let S = { items: [], bg: null, who: {} }, people = [], rev = 0, saved = '';
 let mode = 'L', z = 1, sel = new Set(), undo = [], redo = [], arm = null, dom = new Map();
 const world = $('#world'), vp = $('#vp'), PAD = 100;
@@ -8,7 +8,7 @@ const pad = n => String(n).padStart(2, '0');
 let nid = Date.now(); const newId = () => 'n' + (nid++).toString(36);
 const byId = id => S.items.find(i => i.id === id);
 const snap = () => JSON.stringify(S);
-const sitter = id => { const c = Object.keys(S.who).find(k => S.who[k] === id); return c && people.find(p => p.code === c); };
+const sitter = id => { const c = Object.keys(S.who).find(k => S.who[k] === id); return c && people.find(p => p.email === c); };
 const natural = (a, b) => a.seat.localeCompare(b.seat, 'en', { numeric: true });
 
 function msg(t, ok) { $('#msg').textContent = t || ''; $('#msg').className = ok ? 'ok' : ''; if (ok) setTimeout(() => { if ($('#msg').textContent === t) msg(''); }, 4000); }
@@ -26,7 +26,7 @@ function worldSize() {
 }
 const place = (d, i) => Object.assign(d.style, { left: i.x + 'px', top: i.y + 'px', width: i.w + 'px', height: i.h + 'px' });
 function render() {
-  const count = {}, seatWho = new Map(Object.entries(S.who).map(([c, id]) => [id, people.find(p => p.code === c)]));
+  const count = {}, seatWho = new Map(Object.entries(S.who).map(([c, id]) => [id, people.find(p => p.email === c)]));
   S.items.forEach(i => { if (i.seat) count[canon(i.seat)] = (count[canon(i.seat)] || 0) + 1; });
   world.replaceChildren(); dom.clear(); world.className = mode === 'P' ? 'ppl' : '';
   if (S.bg) { const g = el('img'); g.src = '/api/nen?f=' + S.bg.file; g.alt = ''; g.draggable = false; place(g, S.bg); world.append(g); }
@@ -49,15 +49,15 @@ function panel() {
   $('#one').hidden = !one; $('#many').hidden = !!one;
   if (one) {
     $('#codeL').firstChild.textContent = one.seat ? 'Mã ghế' : 'Chữ hiển thị'; $('#code').value = one.seat || one.label; $('#w').value = one.w; $('#h').value = one.h; $('#whoL').hidden = !one.seat;
-    if (one.seat) { const p = sitter(one.id); $('#who').replaceChildren(new Option('(Trống)', ''), ...people.map(x => new Option(`${x.name} (${x.code})${S.who[x.code] && x !== p ? ', đã có ghế' : ''}`, x.code))); $('#who').value = p ? p.code : ''; }
+    if (one.seat) { const p = sitter(one.id); $('#who').replaceChildren(new Option('(Trống)', ''), ...people.map(x => new Option(`${x.name} (${x.email})${S.who[x.email] && x !== p ? ', đã có ghế' : ''}`, x.email))); $('#who').value = p ? p.email : ''; }
   }
   $('#from').closest('label').hidden = $('#renum').hidden = !seats.length;
 }
 function list() {
   if (mode !== 'P') return;
   const q = fold($('#q').value), un = $('#un').checked, seat = new Map(S.items.map(i => [i.id, i.seat]));
-  const L = people.filter(p => (!un || !S.who[p.code]) && (!q || fold(`${p.name} ${p.code} ${p.dept}`).includes(q)));
-  $('#ppl').replaceChildren(...L.map(p => { const b = el('button', 'pn' + (arm === p.code ? ' arm' : ''), p.name); b.dataset.code = p.code; b.append(el('small', '', [p.code, p.dept, S.who[p.code] && 'ghế ' + seat.get(S.who[p.code])].filter(Boolean).join(', '))); return b; }));
+  const L = people.filter(p => (!un || !S.who[p.email]) && (!q || fold(`${p.name} ${p.email} ${p.dept}`).includes(q)));
+  $('#ppl').replaceChildren(...L.map(p => { const b = el('button', 'pn' + (arm === p.email ? ' arm' : ''), p.name); b.dataset.code = p.email; b.append(el('small', '', [p.email, p.dept, S.who[p.email] && 'ghế ' + seat.get(S.who[p.email])].filter(Boolean).join(', '))); return b; }));
   if (!L.length) $('#ppl').append(el('p', 'mut', q ? 'Không tìm thấy.' : 'Tất cả đã có ghế.'));
 }
 
@@ -128,7 +128,7 @@ function finish(before, ok) { if (!ok) S = JSON.parse(before); else if (snap() !
 function assign(code, id) {
   change(() => {
     const old = S.who[code], other = sitter(id);
-    if (other && other.code !== code) { if (old) S.who[other.code] = old; else delete S.who[other.code]; }
+    if (other && other.email !== code) { if (old) S.who[other.email] = old; else delete S.who[other.email]; }
     S.who[code] = id;
   });
 }
@@ -143,14 +143,14 @@ function dragPerson(e, p, seat) {
     g.style.left = m.clientX + 'px'; g.style.top = m.clientY + 'px';
     if (hit) hit.classList.remove('drop'); hit = under(m); if (hit && hit.dataset.id) hit.classList.add('drop');
   }, (ok, m) => {
-    if (!g) { if (seat) { arm = p.code; list(); } return; }
+    if (!g) { if (seat) { arm = p.email; list(); } return; }
     g.remove(); justDragged = true; setTimeout(() => { justDragged = false; }, 0); const t = ok && under(m); if (hit) hit.classList.remove('drop');
-    if (t && t.dataset.id) assign(p.code, t.dataset.id); else if (t && seat) change(() => { delete S.who[p.code]; });
+    if (t && t.dataset.id) assign(p.email, t.dataset.id); else if (t && seat) change(() => { delete S.who[p.email]; });
   });
 }
-$('#ppl').addEventListener('pointerdown', e => { const b = e.target.closest('.pn'); if (b && !e.button) dragPerson(e, people.find(p => p.code === b.dataset.code), null); });
+$('#ppl').addEventListener('pointerdown', e => { const b = e.target.closest('.pn'); if (b && !e.button) dragPerson(e, people.find(p => p.email === b.dataset.code), null); });
 $('#ppl').addEventListener('click', e => { const b = e.target.closest('.pn'); if (!b || justDragged) return; arm = arm === b.dataset.code ? null : b.dataset.code; document.querySelectorAll('.pn').forEach(n => n.classList.toggle('arm', n.dataset.code === arm)); });
-$('#auto').onclick = () => change(() => { const used = new Set(Object.values(S.who)), free = S.items.filter(i => i.seat && !used.has(i.id)).sort(natural); for (const p of people) if (!S.who[p.code] && free.length) S.who[p.code] = free.shift().id; });
+$('#auto').onclick = () => change(() => { const used = new Set(Object.values(S.who)), free = S.items.filter(i => i.seat && !used.has(i.id)).sort(natural); for (const p of people) if (!S.who[p.email] && free.length) S.who[p.email] = free.shift().id; });
 $('#none').onclick = () => { if (confirm('Bỏ ghế của tất cả CBNV? Có thể bấm Hoàn tác.')) change(() => { S.who = {}; }); };
 $('#q').oninput = $('#un').onchange = list;
 
@@ -201,7 +201,7 @@ $('#code').onchange = e => {
   } else change(() => { i.label = v.slice(0, 80); });
 };
 for (const k of ['w', 'h']) $('#' + k).onchange = e => { const i = picked()[0]; if (i) change(() => { i[k] = Math.max(20, Math.min(5000, Math.round(+e.target.value) || i[k])); }); };
-$('#who').onchange = e => { const i = picked()[0], p = i && sitter(i.id); if (!i) return; if (e.target.value) assign(e.target.value, i.id); else if (p) change(() => { delete S.who[p.code]; }); };
+$('#who').onchange = e => { const i = picked()[0], p = i && sitter(i.id); if (!i) return; if (e.target.value) assign(e.target.value, i.id); else if (p) change(() => { delete S.who[p.email]; }); };
 document.querySelectorAll('[data-al]').forEach(b => { b.onclick = () => change(() => {
   const L = picked(), k = b.dataset.al;
   if (k === 'y') { const c = L[0].y + L[0].h / 2; L.forEach(i => { i.y = Math.max(0, Math.round(c - i.h / 2)); }); }
@@ -275,7 +275,7 @@ needAdmin().then(r => {
   people = r.people; rev = r.rev;
   S.items = r.layout.items.map(i => ({ ...i, x: i.x + PAD, y: i.y + PAD }));
   S.bg = r.layout.bg ? { ...r.layout.bg, x: r.layout.bg.x + PAD, y: r.layout.bg.y + PAD } : null;
-  const id = new Map(S.items.filter(i => i.seat).map(i => [i.seat, i.id])); for (const p of people) if (id.has(p.seat)) S.who[p.code] = id.get(p.seat);
+  const id = new Map(S.items.filter(i => i.seat).map(i => [i.seat, i.id])); for (const p of people) if (id.has(p.seat)) S.who[p.email] = id.get(p.seat);
   const last = Math.max(-1, ...S.items.filter(i => /^[A-Z]{1,2}\d/.test(i.seat || '')).map(i => rowNo(/^[A-Z]+/.exec(i.seat)[0]))); $('#rA').value = rowName(last + 1);
   saved = snap(); render(); fitAll();
 });

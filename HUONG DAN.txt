@@ -4,6 +4,8 @@ CHUẨN BỊ (trước hội nghị)
 1. Bấm đúp "CHAY HE THONG.bat". Trang Quản trị tự mở. Không đóng cửa sổ đen trong lúc sử dụng.
    Lần đầu Windows hỏi về tường lửa: chọn Cho phép (Allow) cho loại mạng của wifi đang dùng.
 2. Mở "Mau_DanhSach_SoDo.xlsx" (hoặc bấm "Tải file mẫu" ở trang Quản trị), thay bằng danh sách CBNV và sơ đồ hội trường thật, lưu lại.
+   Mỗi người phải có Email riêng: hệ thống dùng email để phân biệt vì họ tên có thể trùng.
+   Sửa email của một người sau khi in thẻ thì thẻ cũ của người đó hết hiệu lực.
    Sheet HuongDan trong file có cách vẽ sơ đồ.
 3. Trang Quản trị: bấm "Nạp file Excel". Nếu file có lỗi, hệ thống báo đúng dòng cần sửa.
    Đã có sơ đồ riêng thì tích "Giữ sơ đồ hiện tại, chỉ cập nhật danh sách" trước khi nạp.
@@ -16,23 +18,30 @@ CHUẨN BỊ (trước hội nghị)
    sẽ dùng, chọn đúng địa chỉ đó trong "Địa chỉ máy chủ ghi trong mã QR", bấm "Lưu thông tin".
 5. Bấm "In thẻ QR" (8 thẻ mỗi trang A4) hoặc "Tải ảnh QR từng người" (file nén) để gửi qua Zalo.
    Mỗi CBNV có một mã riêng. CBNV mở mã của mình chỉ xem được số ghế, không tự điểm danh được.
-6. Gửi cho người được phân công quét: địa chỉ trang Quét điểm danh và mã người quét
-   (xem ở trang Quản trị). Mỗi người nhập họ tên của mình để báo cáo ghi lại ai đã quét.
+6. Trang Quản trị, mục "Người được phân công quét": gõ tên lễ tân (không bắt buộc), rồi cho người đó
+   dùng điện thoại quét mã hiện ra, hoặc bấm "Chép link cho lễ tân" để gửi riêng.
+   Mở một lần là vào thẳng trang quét, dùng được 7 ngày, không phải nhập gì.
 
 NGÀY HỘI NGHỊ
 1. Trang Quản trị: bấm "Mở điểm danh".
-2. Laptop nối máy chiếu: mở "Màn chiếu sơ đồ", đăng nhập bằng mã người quét, bấm F11.
-3. Người được phân công mở trang "Quét điểm danh", bấm "Bật camera quét" và quét mã của CBNV.
-   Quét xong, ghế của CBNV đó sáng lên trên màn chiếu.
-   - Có thể dùng máy quét USB cắm vào laptop.
-   - CBNV quên mã: tìm theo tên hoặc Mã NV rồi bấm "Điểm danh".
-4. Kết thúc: bấm "Đóng điểm danh" và "Xuất báo cáo Excel".
+2. Laptop nối máy chiếu: đăng nhập trang Quản trị, mở "Màn chiếu sơ đồ", bấm F11.
+3. Lễ tân mở trang quét, camera tự bật (lần đầu bấm Cho phép dùng camera):
+   - Đưa mã của khách vào khung hình. Hệ thống ghi nhận ngay, ghế sáng lên trên màn chiếu.
+   - Lễ tân đọc tên, số ghế trên màn hình và hỏi khách để xác nhận.
+   - Đúng: quét người tiếp theo, không cần bấm gì.
+   - Sai: bấm "Báo sai", ghế vừa sáng sẽ tắt. Gõ email hoặc tên của khách, chọn đúng người,
+     ghế đúng sẽ sáng lên.
+   - Khung vàng "Đã điểm danh trước đó": mã này đã được quét rồi. Bấm "Báo sai" lúc này chỉ ghi nhật ký,
+     không hủy lượt trước. Cần hủy thì quản trị bấm "Hủy điểm danh" ở trang Quản trị.
+   - Khách quên mã: bấm "Nhập tay".
+   - Có thể cắm máy quét USB vào laptop, mở trang quét rồi quét luôn.
+4. Kết thúc: bấm "Đóng điểm danh" và "Xuất báo cáo Excel". Sheet BaoSai ghi lại các lần báo sai.
 
 LƯU Ý
-- Mã quản trị có toàn quyền, chỉ người phụ trách giữ. Mã người quét chỉ quét và xem sơ đồ.
-- Lộ mã người quét: bấm "Đổi mã người quét", mọi người đang quét phải đăng nhập lại.
+- Mã quản trị có toàn quyền, chỉ người phụ trách giữ. Link lễ tân chỉ quét và xem sơ đồ.
+- Ai có link lễ tân cũng quét được. Lộ link: bấm "Hủy link cũ, tạo link mới" rồi gửi lại link mới.
 - Chạy trong mạng nội bộ (không có HTTPS) thì điện thoại không bật được camera trên trang.
-  Khi đó đăng nhập trang Quét điểm danh trước, rồi dùng ứng dụng Camera quét mã, mở liên kết và
+  Khi đó mở link lễ tân trước, rồi dùng ứng dụng Camera quét mã, mở liên kết và
   bấm "Ghi nhận điểm danh". Chạy trên Railway thì camera trên trang dùng được bình thường.
 - Kết quả được lưu ngay. Tắt máy đột ngột rồi chạy lại vẫn còn dữ liệu.
 

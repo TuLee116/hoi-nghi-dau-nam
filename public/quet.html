@@ -1,71 +1,111 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quét điểm danh</title>
 <link rel="stylesheet" href="/common.css"><style>
-body{max-width:1100px;margin:auto;padding:20px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}h1{font-size:22px}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:800px){body{padding:12px}.g{grid-template-columns:1fr;gap:12px}#res{order:-1;min-height:170px;padding:16px}#res b{font-size:24px}#res strong{font-size:40px}#cam{width:100%;min-height:54px}}
-#res{min-height:290px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:6px}
-#res b{font-size:32px;line-height:1.2;font-weight:800}#res strong{font-size:58px;line-height:1.1;font-weight:800}
+body{max-width:1000px;margin:auto;padding:12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}h1{font-size:18px;line-height:1.25}header p{font-size:14px}
+#n{font-size:20px;font-weight:800;white-space:nowrap}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}@media(max-width:760px){.g{grid-template-columns:1fr;gap:10px}}
+#cam{position:relative;background:#10172a;border-radius:14px;overflow:hidden;height:min(40vh,400px);display:grid;place-items:center;color:#fff;text-align:center}
+#v{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+#cam p{padding:16px;position:relative}#cam.off #v{visibility:hidden}
+#cam:not(.off)::after{content:"";position:absolute;width:min(56%,230px);aspect-ratio:1;border:4px solid rgba(255,255,255,.85);border-radius:18px;pointer-events:none}
+#cam.pause::after{opacity:0}#cam.pause #v{opacity:.35}
+#res{border-radius:14px;border:2px solid var(--line);background:#fff;padding:16px 18px;min-height:150px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+#res b{font-size:27px;line-height:1.2;font-weight:800;text-wrap:balance}#res strong{font-size:42px;line-height:1.15;font-weight:800}#res .em{overflow-wrap:anywhere}
 #res.ok{background:#d9f2e4;border-color:#176b45}#res.again{background:#fff0c9;border-color:#b98500}#res.bad{background:#fbe0e0;border-color:#a82a2a}
-video{width:100%;border-radius:12px;background:#10172a;margin-top:12px;max-height:340px}
-form{display:flex;gap:8px;margin:6px 0 12px}
-#list{display:grid;gap:6px;margin-top:8px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
-#warn{background:#fff0c9;color:var(--warn);padding:10px 14px;border-radius:8px;margin-bottom:14px;font-weight:600}
+.act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.act button{min-height:54px}
+#man{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px}
+#man input{min-height:50px;font-size:17px}#list{display:grid;gap:8px}
+.row{display:block;width:100%;text-align:left;white-space:normal;min-height:58px;line-height:1.35}.row small{display:block;font-weight:400;color:var(--mut);overflow-wrap:anywhere}
+#warn{background:#fff0c9;color:var(--warn);padding:10px 14px;border-radius:8px;margin-bottom:10px;font-weight:600}
 </style></head><body>
-<header><div><h1>Quét điểm danh</h1><p class="mut" id="by"></p></div><b id="n"></b></header>
+<header><div><h1>Quét điểm danh</h1><p class="mut" id="by"></p></div><span id="n"></span></header>
 <p id="warn" hidden>Điểm danh đang đóng. Báo quản trị mở trước khi đón khách.</p>
-<div class="g"><section>
-<button class="main" id="cam">Bật camera quét</button><p class="mut" id="cm" role="status"></p><video id="v" hidden muted playsinline></video>
-<p style="margin-top:16px"><label for="code">Máy quét USB (để con trỏ ở ô này)</label></p><form id="f"><input id="code" autocomplete="off"><button>Ghi nhận</button></form>
-<p style="margin-top:20px"><label for="q">Khách quên mã QR: tìm theo tên hoặc Mã NV</label></p><input id="q" type="search" autocomplete="off"><div id="list"></div>
-</section><div id="res" role="status"><p class="mut">Quét mã QR của CBNV, kết quả hiện ở đây.</p></div></div>
+<div class="g"><div id="cam" class="off"><video id="v" muted playsinline></video><p id="cm" role="status">Đang mở camera…</p></div>
+<div><div id="res" role="status"><p class="mut">Đưa mã QR của khách vào khung hình.</p></div>
+<div class="act"><button class="bad" id="wrong" disabled>Báo sai</button><button id="hand">Nhập tay</button></div></div></div>
+<section id="man" hidden><p id="mt" role="status"></p><label for="q">Email hoặc họ tên</label><input id="q" type="search" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="list"></div><button id="close">Quay lại quét</button></section>
 <script src="/common.js"></script><script src="/jsQR.js"></script><script>
-let people = [], open = true;
-// Trên điện thoại không tự đưa con trỏ vào ô, tránh bàn phím che màn hình.
-const focus_ = () => { if (matchMedia('(pointer:fine)').matches) $('#code').focus(); };
-const top_ = () => { $('#n').textContent = `Có mặt ${people.filter(p => p.at).length} / ${people.length}`; $('#warn').hidden = open; };
-let ac; function beep(ok) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = ok ? 1050 : 260; g.gain.value = .12; o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + (ok ? .12 : .4)); } catch {} }
+let people = [], open = true, last = null, manual = false, busy = false;
+const top_ = () => { $('#n').textContent = `${people.filter(p => p.at).length} / ${people.length}`; $('#warn').hidden = open; };
+let ac; function beep(ok) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = ok ? 1050 : 260; g.gain.value = .12; o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + (ok ? .12 : .4)); } catch {} if (navigator.vibrate) navigator.vibrate(ok ? 90 : [120, 80, 120]); }
 function show(r) {
   const b = $('#res'), p = r.person; b.className = r.error ? 'bad' : r.again ? 'again' : 'ok'; b.replaceChildren();
-  b.append(el('p', '', r.error || (r.again ? `Đã điểm danh trước đó, lúc ${hhmm(p.at)}` : 'Điểm danh thành công')));
-  if (p) b.append(el('b', '', p.name), el('span', '', [p.code, p.dept].filter(Boolean).join(', ')), el('strong', '', p.seat ? `Ghế ${p.seat}` : 'Chưa xếp ghế'));
-  beep(!r.error); if (navigator.vibrate) navigator.vibrate(r.error ? [120, 80, 120] : 90);
+  b.append(el('p', '', r.error || (r.again ? `Đã điểm danh trước đó, lúc ${hhmm(p.at)}` : 'Đã ghi nhận. Hỏi khách để xác nhận:')));
+  if (p) b.append(el('b', '', p.name), el('span', 'em', [p.dept, p.email].filter(Boolean).join(', ')), el('strong', '', p.seat ? `Ghế ${p.seat}` : 'Chưa xếp ghế'));
+  last = p && !r.error ? { ...p, again: !!r.again } : null; $('#wrong').disabled = !last;
+  beep(!r.error);
 }
-async function scan(text) { const r = await api('/api/scan', { text }); if (r.login) return location.reload(); show(r); }
-$('#f').onsubmit = e => { e.preventDefault(); const t = $('#code').value; $('#code').value = ''; if (t.trim()) scan(t); focus_(); };
+async function scan(text) { if (busy || manual) return; busy = true; const r = await api('/api/scan', { text }); busy = false; if (r.login) return location.reload(); if (!manual) show(r); }
+
+// ---------- báo sai, nhập tay ----------
+function openMan(t) { manual = true; $('#cam').classList.add('pause'); $('#man').hidden = false; $('#mt').textContent = t || ''; $('#mt').hidden = !t; $('#q').value = ''; list(); $('#q').focus(); $('#man').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+function closeMan() { manual = false; $('#cam').classList.remove('pause'); $('#man').hidden = true; $('#q').blur(); scrollTo({ top: 0, behavior: 'smooth' }); }
+$('#hand').onclick = () => openMan(''); $('#close').onclick = closeMan;
+$('#wrong').onclick = async () => {
+  const p = last; if (!p) return; $('#wrong').disabled = true;
+  const r = await api('/api/wrong', { id: p.id, email: p.email, at: p.again ? null : p.at });
+  if (r.error) { $('#wrong').disabled = false; $('#res').className = 'bad'; $('#res').replaceChildren(el('p', '', r.error)); return; }
+  last = null; $('#res').className = ''; $('#res').replaceChildren(el('p', 'mut', 'Đưa mã QR của khách vào khung hình.'));
+  openMan(r.undone ? `Đã hủy điểm danh của ${p.name}. Nhập đúng người đang đứng trước bạn:` : `Đã ghi báo sai. Lượt điểm danh trước đó của ${p.name} vẫn giữ. Nhập đúng người đang đứng trước bạn:`);
+};
 function list() {
-  const q = fold($('#q').value); $('#list').replaceChildren(); if (q.length < 2) return;
-  for (const p of people.filter(p => fold(p.name).includes(q) || fold(p.code).includes(q)).slice(0, 8)) {
-    const d = el('div', 'row'), i = el('span', '', `${p.name} (${p.code}${p.seat ? ', ghế ' + p.seat : ''})`), b = el('button', '', p.at ? 'Đã có mặt' : 'Điểm danh');
-    b.disabled = !!p.at; b.onclick = async () => { b.disabled = true; show(await api('/api/manual', { id: p.id, code: p.code })); $('#q').value = ''; list(); focus_(); };
-    d.append(i, b); $('#list').append(d);
-  }
+  const q = fold($('#q').value), L = q.length < 2 ? [] : people.filter(p => fold(p.email).includes(q) || fold(p.name).includes(q));
+  $('#list').replaceChildren(...L.slice(0, 8).map(p => {
+    const b = el('button', 'row', p.name); b.append(el('small', '', [p.email, p.dept, p.seat ? 'ghế ' + p.seat : 'chưa xếp ghế', p.at && 'ĐÃ CÓ MẶT ' + hhmm(p.at)].filter(Boolean).join(', ')));
+    b.disabled = !!p.at;
+    b.onclick = async () => { b.disabled = true; const r = await api('/api/manual', { id: p.id, email: p.email }); if (r.login) return location.reload(); closeMan(); show(r); };
+    return b;
+  }));
+  if (q.length >= 2 && !L.length) $('#list').append(el('p', '', 'Không có trong danh sách. Kiểm tra lại email hoặc báo quản trị.'));
+  if (L.length > 8) $('#list').append(el('p', 'mut', `Còn ${L.length - 8} người nữa. Gõ thêm để thu hẹp.`));
 }
 $('#q').oninput = list;
-let on = false, last = '', seen = 0;
-$('#cam').onclick = async () => {
+
+// ---------- máy quét USB: gõ rất nhanh rồi Enter, không cần ô nhập ----------
+let buf = '', bt = 0;
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const now = Date.now(); if (now - bt > 500) buf = ''; bt = now;
+  if (e.key === 'Enter') { if (/\d{12}/.test(buf)) { e.preventDefault(); scan(buf); } buf = ''; } else if (e.key.length === 1) buf += e.key;
+});
+
+// ---------- camera ----------
+let stream = null, seenCode = '', seen = 0;
+async function startCam() {
+  const m = t => { $('#cm').textContent = t; $('#cm').hidden = !t; $('#cam').classList.toggle('off', !!t); };
+  if (!navigator.mediaDevices) return m('Trình duyệt chỉ mở camera khi trang có HTTPS. Bạn vẫn quét được: dùng ứng dụng Camera của điện thoại quét mã, mở liên kết rồi bấm "Ghi nhận điểm danh".');
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } }); }
+  catch { return m('Chưa mở được camera. Cho phép trang dùng camera rồi chạm vào đây để thử lại.'); }
+  const v = $('#v'); v.srcObject = stream; try { await v.play(); } catch { return m('Chạm vào đây để bật camera.'); } m('');
+  stream.getVideoTracks()[0].addEventListener('ended', () => { stream = null; m('Camera đã tắt. Chạm vào đây để mở lại.'); });
+}
+const stopCam = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+$('#cam').onclick = () => { if ($('#cam').classList.contains('off')) { stopCam(); startCam(); } };
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopCam(); else if (!stream && people.length) startCam(); });
+const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+(function tick() {
   const v = $('#v');
-  if (on) { on = false; v.srcObject.getTracks().forEach(t => t.stop()); v.hidden = true; $('#cam').textContent = 'Bật camera quét'; return; }
-  if (!navigator.mediaDevices) { $('#cm').textContent = 'Trình duyệt chỉ cho mở camera khi trang có HTTPS. Bạn vẫn quét được: dùng ứng dụng Camera của điện thoại quét mã, mở liên kết rồi bấm "Ghi nhận điểm danh".'; return; }
-  try { v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } }); }
-  catch { $('#cm').textContent = 'Không mở được camera. Kiểm tra quyền camera của trình duyệt.'; return; }
-  $('#cm').textContent = ''; v.hidden = false; await v.play(); on = true; $('#cam').textContent = 'Tắt camera';
-  const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
-  (function tick() {
-    if (!on) return;
-    if (v.videoWidth) {
-      c.width = 640; c.height = Math.round(640 * v.videoHeight / v.videoWidth); x.drawImage(v, 0, 0, c.width, c.height);
-      const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height), now = Date.now();
-      // Mã còn nằm trước camera thì không ghi nhận lại.
-      if (r && r.data) { if (r.data !== last || now - seen > 3000) scan(r.data); last = r.data; seen = now; }
+  if (stream && v.videoWidth && !document.hidden) {
+    cv.width = 640; cv.height = Math.round(640 * v.videoHeight / v.videoWidth); cx.drawImage(v, 0, 0, cv.width, cv.height);
+    const r = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height), now = Date.now();
+    // Mã còn nằm trước camera thì không ghi nhận lại, kể cả sau khi báo sai.
+    if (r && r.data) {
+      if (r.data === seenCode && now - seen <= 3000) seen = now;
+      else if (!busy && !manual) { seenCode = r.data; seen = now; scan(r.data); }
     }
-    setTimeout(tick, 120);
-  })();
-};
-async function load() { const r = await api('/api/staff'); if (r.people) { people = r.people; open = r.open; $('#by').textContent = `Người quét: ${r.me.name}`; top_(); list(); } }
-needLogin('/api/staff').then(() => {
-  focus_();
+  }
+  setTimeout(tick, 120);
+})();
+
+async function load() { const r = await api('/api/staff'); if (r.people) { people = r.people; open = r.open; $('#by').textContent = `Người quét: ${r.me.name}`; top_(); if (manual) list(); } }
+(async () => {
+  // Link mở sẵn của lễ tân có mã sau dấu #, tự đăng nhập rồi xóa mã khỏi thanh địa chỉ.
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('ma')) { const r = await api('/api/login', { code: h.get('ma'), name: h.get('ten') || '' }); if (!r.offline) history.replaceState(null, '', '/quet'); if (r.error) alert(r.offline ? r.error : 'Link này không còn dùng được. Xin quản trị link mới.'); }
+  await needLogin('/api/staff'); await load(); startCam();
   const es = new EventSource('/api/events');
   es.addEventListener('state', load);
-  es.addEventListener('checkin', e => { const d = JSON.parse(e.data); if (people[d.id]) { people[d.id].at = d.at; top_(); list(); } });
-});
+  es.addEventListener('checkin', e => { const d = JSON.parse(e.data); if (people[d.id]) { people[d.id].at = d.at; top_(); if (manual) list(); } });
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
+})();
 </script></body></html>
