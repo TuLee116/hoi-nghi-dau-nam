@@ -10,13 +10,15 @@ nav{display:flex;gap:8px;flex-wrap:wrap}
 .p{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:grid;gap:10px;align-content:start}h2{font-size:17px}.b{display:flex;gap:8px;flex-wrap:wrap}
 .lt{display:flex;gap:10px;margin:10px 0;align-items:center;flex-wrap:wrap}.lt input{flex:1;min-width:200px}.lt select{width:auto}
 .tb{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #e8ebf1;white-space:nowrap}th{background:#eef1f7}td button{min-height:34px;padding:4px 10px;font-size:14px}
+.ck{display:flex;gap:10px;align-items:center}.ck input{width:20px;min-height:20px;margin:0}
 .y{color:var(--ok);font-weight:600}
 </style></head><body><div class="w">
-<div class="top"><div><p class="mut" id="company"></p><h1 id="title"></h1></div><nav><a class="btn" href="/man-hinh" target="_blank">Màn chiếu sơ đồ</a><a class="btn" href="/quet" target="_blank">Bàn lễ tân</a><a class="btn" href="/the" target="_blank">In thẻ QR</a></nav></div>
+<div class="top"><div><p class="mut" id="company"></p><h1 id="title"></h1></div><nav><a class="btn" href="/thiet-ke">Thiết kế sơ đồ</a><a class="btn" href="/man-hinh" target="_blank">Màn chiếu sơ đồ</a><a class="btn" href="/quet" target="_blank">Bàn lễ tân</a><a class="btn" href="/the" target="_blank">In thẻ QR</a></nav></div>
 <p class="note" id="sample" hidden>Đang dùng dữ liệu mẫu. Tải file mẫu, thay bằng danh sách và sơ đồ thật rồi nạp lại.</p>
 <p class="note bad" id="ipw" hidden></p><div id="msg" role="status"></div>
 <div class="gate"><div><p class="big" id="n"></p><p class="mut" id="n2"></p></div><div><b id="os"></b><p class="mut" id="od"></p></div><button class="main" id="open"></button></div>
 <div class="g"><section class="p"><h2>Danh sách và sơ đồ</h2><p class="mut">Một file Excel gồm sheet DanhSach và sheet SoDo.</p>
+<label class="ck"><input type="checkbox" id="keep"> Giữ sơ đồ hiện tại, chỉ cập nhật danh sách</label>
 <div class="b"><a class="btn" href="/api/mau.xlsx">Tải file mẫu</a><button class="main" id="imp">Nạp file Excel</button><input type="file" id="file" accept=".xlsx" hidden></div>
 <h2 style="margin-top:8px">Mã QR và báo cáo</h2><div class="b"><button id="png">Lưu ảnh QR từng người</button><a class="btn" href="/api/baocao.xlsx">Xuất báo cáo Excel</a><button class="bad" id="reset">Xóa kết quả điểm danh</button></div></section>
 <form class="p" id="set"><h2>Thông tin hội nghị</h2><label>Đơn vị<input name="company"></label><label>Tên hội nghị<input name="title"></label><label>Địa chỉ máy chủ ghi trong mã QR<select name="host"></select></label><p class="mut">Chốt địa chỉ này trước khi in thẻ. Mã PIN cho máy khác: <b id="pin"></b></p><div><button>Lưu thông tin</button></div></form></div>
@@ -37,7 +39,7 @@ function table() {
 }
 async function act(p, b) { const r = await api('/api/person', { id: p.id, code: p.code, ...b }); if (r.error) msg(r.error, true); else msg(r.swapped ? `Đã đổi chỗ với ${r.swapped}. Thẻ đã in của hai người ghi ghế cũ.` : ''); }
 async function load() {
-  const r = await api('/api/admin'); if (!r.people) return; const first = !D; D = r; const s = D.settings;
+  const r = await api('/api/admin'); if (!r.people) return; const first = !D; D = r; if (first || D.layout.free) $('#keep').checked = !!D.layout.free; const s = D.settings;
   $('#company').textContent = s.company; $('#title').textContent = s.title; $('#pin').textContent = s.pin; $('#sample').hidden = !s.sample;
   $('#os').textContent = s.open ? 'Điểm danh đang mở' : 'Điểm danh đang đóng'; $('#od').textContent = s.open ? 'Quét và xác nhận mã QR sẽ được ghi nhận.' : 'CBNV quét mã chỉ xem được vị trí ngồi.'; $('#open').textContent = s.open ? 'Đóng điểm danh' : 'Mở điểm danh';
   const lost = s.host && !D.ips.includes(s.host) && /^[\d.]+$/.test(s.host); $('#ipw').hidden = !lost;
@@ -51,8 +53,8 @@ $('#set').onsubmit = async e => { e.preventDefault(); const f = e.target, r = aw
 $('#imp').onclick = () => $('#file').click();
 $('#file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  if (!confirm(`Nạp "${f.name}" sẽ thay danh sách và sơ đồ hiện tại. Người có Mã NV không đổi vẫn giữ mã QR và kết quả điểm danh. Tiếp tục?`)) return;
-  msg('Đang nạp…'); const r = await api('/api/import', f);
+  if (!confirm(`Nạp "${f.name}" sẽ thay ${$('#keep').checked ? 'danh sách, giữ nguyên sơ đồ hiện tại' : 'cả danh sách và sơ đồ hiện tại'}. Người có Mã NV không đổi vẫn giữ mã QR và kết quả điểm danh. Tiếp tục?`)) return;
+  msg('Đang nạp…'); const r = await api('/api/import' + ($('#keep').checked ? '?keep=1' : ''), f);
   if (r.errors) return msg('Chưa nạp được, dữ liệu cũ vẫn giữ nguyên. Sửa các lỗi sau trong file:', true, r.errors);
   if (r.error) return msg(r.error, true);
   msg(`Đã nạp ${r.people} CBNV và ${r.seats} ghế.` + (r.auto ? ` Tự xếp ghế cho ${r.auto} người.` : '') + (r.unseated ? ` Còn ${r.unseated} người chưa có ghế vì sơ đồ thiếu chỗ.` : ''), r.unseated);

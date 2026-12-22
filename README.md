@@ -8,6 +8,8 @@ Mỗi CBNV có một mã QR gắn với một ghế. Khi xác nhận điểm dan
 2. Tải mã nguồn về, bấm đúp `CHAY HE THONG.bat`. Lần đầu cần internet để tự cài thư viện.
 3. Tại trang Quản trị, bấm "Tải file mẫu", điền danh sách và sơ đồ, rồi "Nạp file Excel".
 
+Trang "Thiết kế sơ đồ" cho phép kéo thả ghế, bàn tròn, sân khấu và xếp CBNV vào chỗ.
+
 Xem `HUONG DAN.txt` để biết cách dùng trong ngày hội nghị.
 
 ## Dữ liệu riêng

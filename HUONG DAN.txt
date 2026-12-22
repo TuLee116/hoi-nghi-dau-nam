@@ -6,6 +6,12 @@ CHUẨN BỊ (trước hội nghị)
 2. Mở "Mau_DanhSach_SoDo.xlsx" (hoặc bấm "Tải file mẫu" ở trang Quản trị), thay bằng danh sách CBNV và sơ đồ hội trường thật, lưu lại.
    Sheet HuongDan trong file có cách vẽ sơ đồ.
 3. Trang Quản trị: bấm "Nạp file Excel". Nếu file có lỗi, hệ thống báo đúng dòng cần sửa.
+   Đã có sơ đồ riêng thì tích "Giữ sơ đồ hiện tại, chỉ cập nhật danh sách" trước khi nạp.
+   Chỉnh sơ đồ theo thực tế: bấm "Thiết kế sơ đồ".
+   - Bố trí: thêm dãy ghế, bàn tròn, sân khấu, cửa; kéo chuột để đặt đúng vị trí;
+     có thể lấy ảnh mặt bằng (JPG, PNG) làm nền để xếp theo.
+   - Xếp người: kéo tên CBNV vào ghế, kéo từ ghế này sang ghế khác để đổi chỗ.
+   - Bấm "Lưu sơ đồ" thì màn chiếu và điện thoại mới đổi theo. Nên chốt chỗ ngồi trước khi in thẻ.
 4. Chốt địa chỉ máy chủ TRƯỚC KHI IN: tại hội trường, đặt IP tĩnh cho máy chủ trên bộ phát wifi
    sẽ dùng, chọn đúng địa chỉ đó trong "Địa chỉ máy chủ ghi trong mã QR", bấm "Lưu thông tin".
 5. Bấm "In thẻ QR" (8 thẻ mỗi trang A4) hoặc "Lưu ảnh QR từng người" để gửi qua Zalo

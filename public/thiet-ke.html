@@ -1,0 +1,33 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thiết kế sơ đồ</title>
+<link rel="stylesheet" href="/common.css"><link rel="stylesheet" href="/thiet-ke.css"></head><body>
+<header>
+<a class="btn" href="/">Quản trị</a><h1>Thiết kế sơ đồ</h1>
+<div class="seg" role="group" aria-label="Chế độ"><button id="mL" aria-pressed="true">Bố trí</button><button id="mP" aria-pressed="false">Xếp người</button></div>
+<div class="seg"><button id="undo" title="Ctrl+Z">Hoàn tác</button><button id="redo" title="Ctrl+Y">Làm lại</button></div>
+<div class="seg"><button id="zo" aria-label="Thu nhỏ">−</button><button id="zf">Vừa màn hình</button><button id="zi" aria-label="Phóng to">+</button></div>
+<span id="st" class="mut" role="status"></span><button class="main" id="save">Lưu sơ đồ</button>
+</header>
+<div id="msg" role="alert"></div>
+<div id="body">
+<aside id="pL">
+<section id="sel" hidden><h2 id="selT"></h2>
+<div id="one"><label id="codeL">Mã ghế<input id="code" autocomplete="off"></label><label id="whoL">Người ngồi<select id="who"></select></label>
+<div class="two"><label>Rộng<input id="w" type="number" min="10"></label><label>Cao<input id="h" type="number" min="10"></label></div></div>
+<div id="many"><div class="b"><button data-al="y">Thẳng hàng</button><button data-al="x">Thẳng cột</button><button data-al="d">Giãn đều</button></div>
+<label>Đánh số lại từ<input id="from" placeholder="Ví dụ: C01" autocomplete="off"></label><button id="renum">Đánh số lại</button></div>
+<div class="b"><button id="dup">Nhân bản</button><button class="bad" id="del">Xóa</button></div></section>
+<details open><summary>Thêm dãy ghế</summary><div class="two"><label>Số hàng<input id="rR" type="number" min="1" max="60" value="5"></label><label>Ghế mỗi hàng<input id="rN" type="number" min="1" max="100" value="12"></label>
+<label>Hàng đầu tiên<input id="rA" value="A" maxlength="3"></label><label>Lối đi sau ghế<input id="rG" placeholder="6 hoặc 5,10"></label></div><button class="main" id="addR">Thêm dãy ghế</button></details>
+<details><summary>Thêm bàn tròn</summary><div class="two"><label>Số bàn<input id="tT" type="number" min="1" max="60" value="4"></label><label>Ghế mỗi bàn<input id="tN" type="number" min="1" max="20" value="10"></label></div><button class="main" id="addT">Thêm bàn tròn</button></details>
+<details open><summary>Thêm vật thể</summary><div class="b"><button data-add="seat">Ghế lẻ</button><button data-add="SÂN KHẤU">Sân khấu</button><button data-add="LỐI VÀO">Lối vào</button><button data-add="CỬA">Cửa</button><button data-add="BÀN LỄ TÂN">Bàn lễ tân</button><button data-add="GHI CHÚ">Nhãn khác</button></div></details>
+<details><summary>Ảnh mặt bằng làm nền</summary><p class="mut">Ảnh chỉ hiện ở trang này để xếp ghế theo.</p><button id="bgA">Chọn ảnh JPG hoặc PNG</button><input type="file" id="bgF" accept="image/*" hidden>
+<div id="bgC" hidden><label>Cỡ ảnh nền<input id="bgW" type="range" min="300" max="8000" step="10"></label><label class="ck"><input type="checkbox" id="bgM"> Kéo chuột để di chuyển ảnh nền</label><button class="bad" id="bgD">Bỏ ảnh nền</button></div></details>
+<button class="bad" id="clear">Xóa trắng sơ đồ</button>
+<p class="mut help">Kéo để di chuyển. Kéo vùng trống để chọn nhiều, giữ Shift để chọn thêm. Phím mũi tên chỉnh từng chút, Delete để xóa.</p>
+</aside>
+<aside id="pP" hidden><p class="mut">Kéo tên vào ghế, hoặc bấm tên rồi bấm ghế. Kéo người từ ghế này sang ghế khác để đổi chỗ, kéo về đây để bỏ ghế.</p>
+<div class="b"><button id="auto">Tự xếp người chưa có ghế</button><button id="none">Bỏ xếp tất cả</button></div>
+<input id="q" type="search" placeholder="Tìm tên, Mã NV, phòng ban" aria-label="Tìm CBNV"><label class="ck"><input type="checkbox" id="un" checked> Chỉ hiện người chưa có ghế</label><div id="ppl"></div></aside>
+<div id="vp" tabindex="0" aria-label="Sơ đồ"><div id="size"><div id="world"></div></div></div>
+</div>
+<script src="/common.js"></script><script src="/thiet-ke.js"></script></body></html>

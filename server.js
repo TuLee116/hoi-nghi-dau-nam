@@ -5,7 +5,7 @@ const xl = require('./lib/excel'), store = require('./lib/store');
 
 const PORT = Number(process.env.PORT) || store.db.settings.port;
 const PUB = path.join(__dirname, 'public');
-const PAGES = { '/': 'quan-tri.html', '/man-hinh': 'man-hinh.html', '/quet': 'quet.html', '/the': 'the.html' };
+const PAGES = { '/': 'quan-tri.html', '/man-hinh': 'man-hinh.html', '/quet': 'quet.html', '/the': 'the.html', '/thiet-ke': 'thiet-ke.html' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2' };
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -28,7 +28,8 @@ setInterval(() => { for (const c of clients) c.write(': ping\n\n'); }, 15000).un
 // Dữ liệu cho màn chiếu: tuyệt đối không kèm mã QR.
 function screenState() {
   const { settings: s, layout, people } = store.db;
-  return { company: s.company, title: s.title, open: s.open, layout,
+  const { bg, ...map } = layout;
+  return { company: s.company, title: s.title, open: s.open, layout: map,
     people: people.map((p, id) => ({ id, name: p.name, dept: p.dept, seat: p.seat, at: p.at })) };
 }
 const refresh = () => cast('state', screenState());
@@ -91,7 +92,7 @@ async function api(req, res, url) {
   // ----- từ đây cần quyền quản trị -----
   if (!isAdmin(req)) return json(res, 401, { error: 'Cần nhập mã PIN.', login: true });
 
-  if (p === '/api/admin') return json(res, 200, { settings: db.settings, host: host(), ips: ips(), port: PORT,
+  if (p === '/api/admin') return json(res, 200, { rev: db.rev, layout: db.layout, settings: db.settings, host: host(), ips: ips(), port: PORT,
     seats: db.layout.items.filter(i => i.seat).length, people: db.people.map((x, id) => ({ id, ...x })) });
   if (p === '/api/mau.xlsx') return download(res, 'Mau_DanhSach_SoDo.xlsx', await xl.sampleWorkbook());
   if (p === '/api/baocao.xlsx') return download(res, 'BaoCao_DiemDanh.xlsx', await xl.reportWorkbook(db.people, db.settings.title));
@@ -100,6 +101,12 @@ async function api(req, res, url) {
     if (!who) return json(res, 404, { error: 'Không tìm thấy.' });
     res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
     return res.end(await QRCode.toString(urlOf(who), { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }));
+  }
+  if (p === '/api/nen' && !post) {
+    const f = url.searchParams.get('f') || '', full = path.join(store.dir, f);
+    if (!/^nen-\d+\.jpg$/.test(f) || !fs.existsSync(full)) return json(res, 404, { error: 'Không tìm thấy ảnh nền.' });
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400' });
+    return res.end(fs.readFileSync(full));
   }
   if (!post) return json(res, 404, { error: 'Không tìm thấy.' });
 
@@ -112,11 +119,28 @@ async function api(req, res, url) {
     return json(res, r.error ? 409 : 200, { ...r, person: card(who) });
   }
   if (p === '/api/import') {
-    const data = await xl.readWorkbook(await body(req));
+    const data = await xl.readWorkbook(await body(req), url.searchParams.get('keep') ? db.layout : null);
     if (data.errors.length) return json(res, 400, { errors: data.errors });
     const r = store.importData(data);
     db.settings.sample = false; store.save(); refresh();
     return json(res, 200, r);
+  }
+  if (p === '/api/nen') {
+    const img = await body(req);
+    if (img[0] !== 0xff || img[1] !== 0xd8) return json(res, 400, { error: 'Ảnh nền không hợp lệ.' });
+    const f = `nen-${Date.now()}.jpg`;
+    fs.writeFileSync(path.join(store.dir, f), img);
+    return json(res, 200, { file: f });
+  }
+  if (p === '/api/layout') {
+    let b; try { b = JSON.parse((await body(req, 5e6)).toString()); } catch (e) { if (e.status) throw e; b = {}; }
+    const r = xl.cleanLayout(b || {});
+    if (r.errors.length) return json(res, 400, { errors: r.errors });
+    // Không ghi đè khi máy khác vừa đổi chỗ hoặc nạp danh sách.
+    if (b.rev !== db.rev) return json(res, 409, { stale: true, error: 'Sơ đồ hoặc chỗ ngồi vừa được thay đổi ở nơi khác nên chưa lưu được. Tải lại trang để lấy bản mới nhất rồi chỉnh tiếp.' });
+    store.saveLayout(r.layout, b.seats && typeof b.seats === 'object' ? b.seats : {});
+    db.settings.sample = db.settings.sample && db.people.some(x => x.code === 'MAU001'); store.save(); refresh();
+    return json(res, 200, { ok: true, rev: db.rev });
   }
   const b = await jbody(req), who = db.people[b.id];
   if (p === '/api/person') {

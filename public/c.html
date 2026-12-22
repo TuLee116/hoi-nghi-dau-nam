@@ -9,7 +9,7 @@ h1{font-size:17px;line-height:1.35}
 #go{width:100%;min-height:58px;font-size:18px}
 #msg{margin:12px 0;font-weight:600}
 h2{font-size:16px;margin:22px 0 10px}
-#wrap{overflow-x:auto;padding:5px}#map{min-width:var(--mw)}
+#wrap{overflow-x:auto;padding:5px}
 </style></head><body>
 <p class="mut" id="company"></p><h1 id="title">Đang tải…</h1>
 <div id="box" hidden><div class="who" id="who"><b id="name"></b><span class="mut" id="dept"></span><div class="s"><span>Ghế của bạn</span><strong id="seat"></strong></div></div>
@@ -28,8 +28,7 @@ function show(r) {
   $('#msg').textContent = p.at ? `Đã điểm danh lúc ${hhmm(p.at)}. Mời bạn vào chỗ ngồi.` : r.error || (r.open ? '' : 'Chưa mở điểm danh. Bạn có thể xem trước vị trí ngồi.');
   if (p.seat) {
     $('#mapbox').hidden = false;
-    $('#map').style.setProperty('--mw', r.layout.cols * 26 + 'px'); $('#map').style.height = r.layout.rows * 28 + 'px';
-    drawMap($('#map'), r.layout, [{ id: 0, name: p.name, seat: p.seat, at: p.at }], { names: false });
+    drawMap($('#map'), r.layout, [{ id: 0, name: p.name, seat: p.seat, at: p.at }], { names: false, phone: true });
     document.querySelectorAll('.free').forEach(x => { x.classList.remove('free'); });
     const me = [...document.querySelectorAll('.seat')].find(x => x.dataset.seat === p.seat);
     if (me) { me.classList.add('me'); const w = $('#wrap'); w.scrollLeft = me.offsetLeft - w.clientWidth / 2; }

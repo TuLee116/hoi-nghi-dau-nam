@@ -33,39 +33,51 @@ async function needAdmin() {
   }
 }
 
-// Vẽ sơ đồ; hàng/cột không có ghế (lối đi) được thu hẹp lại.
-function drawMap(box, layout, people, { names = true } = {}) {
-  const bySeat = new Map(people.filter(p => p.seat).map(p => [p.seat, p])), byId = new Map();
-  const cols = Array(layout.cols).fill(.45), rows = Array(layout.rows).fill(.35);
+// Một ô trên sơ đồ, dùng chung cho màn chiếu, điện thoại và trang thiết kế.
+function mapItem(i, p, names = true) {
+  const d = el('div', i.seat ? 'seat' + (p ? (p.at ? ' on' : '') : ' free') : 'lab' + (i.round ? ' round' : ''));
+  if (i.seat) {
+    d.dataset.seat = i.seat; d.append(el('b', '', i.seat));
+    if (p && names) { d.append(el('span', '', p.name)); d.title = `${p.name}${p.dept ? ' - ' + p.dept : ''}`; }
+  } else d.textContent = i.label;
+  return d;
+}
+// Cỡ chữ theo kích thước thật của ô (px).
+function fontFit(d, i, w, h, names = true) {
+  const cl = (a, x, b) => Math.max(a, Math.min(x, b)) + 'px';
+  d.style.setProperty('--fs-code', names ? cl(5, Math.min(w * .2, h * .25), 30) : cl(6, Math.min(w * .3, h * .5, w / Math.max(3, (i.seat || '').length) * 1.35), 24));
+  d.style.setProperty('--fs-name', cl(5, Math.min(w * .135, h * .235), 26));
+  d.style.setProperty('--fs-lab', cl(7, Math.min(h * (i.round ? .22 : .5), w / Math.max(4, (i.label || '').length) * 1.35), 34));
+}
+
+function drawMap(box, layout, people, { names = true, phone = false } = {}) {
+  const bySeat = new Map(people.filter(p => p.seat).map(p => [p.seat, p])), byId = new Map(), all = [];
+  const inner = el('div', 'map'); box.replaceChildren(inner);
+  const { w: W, h: H } = layout, seats = layout.items.filter(i => i.seat);
   for (const i of layout.items) {
-    if (i.cs === 1 && i.seat) cols[i.c - 1] = 1;
-    if (i.rs === 1) rows[i.r - 1] = Math.max(rows[i.r - 1], i.seat ? 1 : .75);
+    const p = i.seat && bySeat.get(i.seat), d = mapItem(i, p, names);
+    Object.assign(d.style, { left: i.x / W * 100 + '%', top: i.y / H * 100 + '%', width: i.w / W * 100 + '%', height: i.h / H * 100 + '%' });
+    if (p) byId.set(p.id, d);
+    inner.append(d); all.push([d, i]);
   }
-  box.className = 'map'; box.replaceChildren();
-  box.style.gridTemplateColumns = cols.map(x => `minmax(0,${x}fr)`).join(' ');
-  box.style.gridTemplateRows = rows.map(x => `minmax(0,${x}fr)`).join(' ');
-  for (const i of layout.items) {
-    const p = i.seat && bySeat.get(i.seat);
-    const d = el('div', i.seat ? 'seat' + (p ? (p.at ? ' on' : '') : ' free') : 'lab');
-    d.style.gridArea = `${i.r}/${i.c}/span ${i.rs}/span ${i.cs}`;
-    if (i.seat) {
-      d.dataset.seat = i.seat; d.append(el('b', '', i.seat));
-      if (p) { byId.set(p.id, d); if (names) { d.append(el('span', '', p.name)); d.title = `${p.name}${p.dept ? ' - ' + p.dept : ''}`; } }
-    } else d.textContent = i.label;
-    box.append(d);
-  }
-  const sumC = cols.reduce((a, b) => a + b), sumR = rows.reduce((a, b) => a + b);
+  // Sơ đồ thẳng hàng được kéo giãn cho đầy màn hình; có bàn tròn thì giữ đúng tỷ lệ.
+  const round = layout.items.some(i => i.round);
   const fit = () => {
-    const w = box.clientWidth / sumC, h = box.clientHeight / sumR;
-    if (!w || !h) return;
-    const cl = (a, x, b) => Math.max(a, Math.min(x, b)) + 'px';
-    box.style.setProperty('--gap', cl(2, Math.min(w, h) * .09, 9));
-    box.style.setProperty('--fs-code', names ? cl(8, Math.min(w * .2, h * .25), 30) : cl(8, Math.min(w * .3, h * .45), 24));
-    box.style.setProperty('--fs-name', cl(7, Math.min(w * .135, h * .23), 26));
-    box.style.setProperty('--fs-lab', cl(9, Math.min(w * .3, h * .36), 30));
+    let sx, sy;
+    if (phone) {
+      sx = Math.max(box.parentElement.clientWidth / W, Math.max(...seats.map(i => (i.seat.length > 4 ? 38 : 26) / i.w)));
+      sy = round ? sx : sx * 2;
+    } else {
+      const bw = box.clientWidth / W, bh = box.clientHeight / H;
+      if (!bw || !bh) return;
+      if (round || layout.free) sx = sy = Math.min(bw, bh);
+      else { sx = Math.min(bw, bh / .7); sy = Math.min(bh, sx * 1.9); }
+    }
+    inner.style.width = W * sx + 'px'; inner.style.height = H * sy + 'px';
+    for (const [d, i] of all) fontFit(d, i, i.w * sx, i.h * sy, names);
   };
   fit();
   if (box._ro) box._ro.disconnect();
-  box._ro = new ResizeObserver(fit); box._ro.observe(box);
+  box._ro = new ResizeObserver(fit); box._ro.observe(phone ? box.parentElement : box);
   return byId;
 }
