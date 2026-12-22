@@ -32,3 +32,5 @@ input,select{min-height:42px;padding:8px 12px;border:1px solid var(--line);borde
 .seat.free{border-style:dashed;opacity:.55}
 .seat.on{background:var(--lamp);border-color:var(--lamp);color:#2b1d00}
 .seat.me,.seat.hit{outline:4px solid var(--hit,#1f57d6);outline-offset:1px;z-index:2}
+.login{width:min(360px,92vw);margin:16vh auto 0;padding:24px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:14px;display:grid;gap:14px;align-self:start;justify-self:center}
+.login h1{font-size:20px!important}.login input{color:var(--ink);background:#fff}.login .err{color:var(--bad);font-weight:600}.login .err:empty{display:none}

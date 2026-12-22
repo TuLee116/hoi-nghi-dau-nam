@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
-const hhmm = t => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
+const hhmm = t => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
 
 async function api(url, data) {
   const o = data === undefined ? {} : { method: 'POST', headers: { 'X-App': '1' }, body: data instanceof Blob ? data : JSON.stringify(data) };
@@ -11,27 +11,33 @@ async function api(url, data) {
   } catch { return { error: 'Mất kết nối với máy chủ. Kiểm tra wifi rồi thử lại.', offline: true }; }
 }
 
-// Trang quản trị mở từ máy khác phải nhập mã PIN; trả về dữ liệu quản trị khi đã có quyền.
-async function needAdmin() {
+// Trả về dữ liệu của url khi đã đăng nhập đúng quyền; chưa thì hiện ô đăng nhập.
+async function needLogin(url) {
   for (;;) {
-    const r = await api('/api/admin');
+    const r = await api(url);
     if (!r.login) return r;
+    const admin = url === '/api/admin';
     await new Promise(done => {
-      const f = el('form'); f.style.cssText = 'max-width:340px;margin:18vh auto;padding:24px;background:#fff;color:#17213a;border:1px solid #d5dae4;border-radius:12px;display:grid;gap:12px;position:relative;z-index:9';
-      const l = el('label', '', 'Mã PIN của Ban tổ chức'), i = el('input'), m = el('p'), b = el('button', 'main', 'Vào hệ thống');
-      l.htmlFor = i.id = 'pin'; i.inputMode = 'numeric'; i.autocomplete = 'off'; m.style.color = '#a82a2a'; m.setAttribute('role', 'alert');
-      f.append(l, i, m, b);
+      const f = el('form', 'login'), t = el('h1', '', admin ? 'Đăng nhập quản trị' : 'Đăng nhập điểm danh'), m = el('p'), b = el('button', 'main', 'Vào hệ thống');
+      const field = (txt, id, type, ac) => { const l = el('label', '', txt), i = el('input'); i.id = id; i.type = type; i.autocomplete = ac; l.append(i); f.append(l); return i; };
+      f.append(t);
+      const n = admin ? null : field('Họ tên người quét', 'lgn', 'text', 'name'), c = field(admin ? 'Mã quản trị' : 'Mã đăng nhập', 'lgc', 'password', 'current-password');
+      if (n) n.value = localStorage.getItem('ten') || '';
+      m.className = 'err'; m.setAttribute('role', 'alert'); f.append(m, b);
       const rest = [...document.body.children]; rest.forEach(x => { x.dataset.h = x.hidden ? 1 : ''; x.hidden = true; });
-      document.body.append(f); i.focus();
+      document.body.append(f); (n && !n.value ? n : c).focus();
       f.onsubmit = async e => {
-        e.preventDefault();
-        const r = await api('/api/login', { pin: i.value.trim() });
-        if (r.error) { m.textContent = r.error; i.select(); return; }
+        e.preventDefault(); b.disabled = true;
+        const r = await api('/api/login', { code: c.value, name: n ? n.value : '' }); b.disabled = false;
+        if (r.error) { m.textContent = r.error; c.select(); return; }
+        if (admin && r.role !== 'admin') { m.textContent = 'Đây là mã của người quét, không mở được trang quản trị.'; return; }
+        if (n) localStorage.setItem('ten', n.value.trim());
         f.remove(); rest.forEach(x => { x.hidden = !!x.dataset.h; }); done();
       };
     });
   }
 }
+const needAdmin = () => needLogin('/api/admin');
 
 // Một ô trên sơ đồ, dùng chung cho màn chiếu, điện thoại và trang thiết kế.
 function mapItem(i, p, names = true) {

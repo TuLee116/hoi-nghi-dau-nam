@@ -1,19 +1,20 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Điểm danh</title>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mã QR điểm danh</title>
 <link rel="stylesheet" href="/common.css"><style>
 body{max-width:520px;margin:auto;padding:20px 16px 40px}
 h1{font-size:17px;line-height:1.35}
-.who{margin:18px 0 16px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
+.who{margin:16px 0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;text-align:center}
 .who b{display:block;font-size:26px;line-height:1.25;font-weight:800;text-wrap:balance}
-.s{display:flex;align-items:baseline;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.s strong{font-size:40px;line-height:1;font-weight:800}
-.who.on{background:var(--lamp);border-color:var(--lamp);color:#2b1d00}.who.on .mut{color:#4d3800}.who.on .s{border-color:rgba(0,0,0,.2)}
+#qr{display:block;width:min(250px,70vw);aspect-ratio:1;margin:14px auto;background:#fff;border-radius:8px}
+.s strong{font-size:36px;line-height:1.15;font-weight:800;display:block}
+.who.on{background:var(--lamp);border-color:var(--lamp);color:#2b1d00}.who.on .mut{color:#4d3800}
 #go{width:100%;min-height:58px;font-size:18px}
-#msg{margin:12px 0;font-weight:600}
+#msg{margin:12px 0;font-weight:600;text-align:center}
 h2{font-size:16px;margin:22px 0 10px}
 #wrap{overflow-x:auto;padding:5px}
 </style></head><body>
 <p class="mut" id="company"></p><h1 id="title">Đang tải…</h1>
-<div id="box" hidden><div class="who" id="who"><b id="name"></b><span class="mut" id="dept"></span><div class="s"><span>Ghế của bạn</span><strong id="seat"></strong></div></div>
-<button class="main" id="go">Xác nhận điểm danh</button></div>
+<div id="box" hidden><div class="who" id="who"><b id="name"></b><span class="mut" id="dept"></span><img id="qr" alt="Mã QR điểm danh"><div class="s"><span>Ghế</span><strong id="seat"></strong></div></div>
+<button class="main" id="go" hidden>Ghi nhận điểm danh</button></div>
 <p id="msg" role="status"></p>
 <div id="mapbox" hidden><h2>Vị trí ngồi (ô viền xanh)</h2><div id="wrap"><div id="map"></div></div></div>
 <script src="/common.js"></script><script>
@@ -23,9 +24,10 @@ function show(r) {
   const p = r.person;
   $('#company').textContent = r.company; $('#title').textContent = r.title; $('#box').hidden = false;
   $('#name').textContent = p.name; $('#dept').textContent = [p.dept, p.role].filter(Boolean).join(', ');
-  $('#seat').textContent = p.seat || 'Hỏi lễ tân';
-  $('#who').classList.toggle('on', !!p.at); $('#go').hidden = !!p.at;
-  $('#msg').textContent = p.at ? `Đã điểm danh lúc ${hhmm(p.at)}. Mời bạn vào chỗ ngồi.` : r.error || (r.open ? '' : 'Chưa mở điểm danh. Bạn có thể xem trước vị trí ngồi.');
+  $('#seat').textContent = p.seat || 'Hỏi lễ tân'; $('#qr').src = url + '/qr.svg';
+  // Nút ghi nhận chỉ hiện khi điện thoại này đã đăng nhập làm người quét.
+  $('#who').classList.toggle('on', !!p.at); $('#go').hidden = !!p.at || !r.staff;
+  $('#msg').textContent = p.at ? `Đã điểm danh lúc ${hhmm(p.at)}. Mời vào chỗ ngồi.` : r.staff ? '' : 'Đưa mã này cho người phụ trách quét khi đến hội nghị.';
   if (p.seat) {
     $('#mapbox').hidden = false;
     drawMap($('#map'), r.layout, [{ id: 0, name: p.name, seat: p.seat, at: p.at }], { names: false, phone: true });
@@ -34,11 +36,13 @@ function show(r) {
     if (me) { me.classList.add('me'); const w = $('#wrap'); w.scrollLeft = me.offsetLeft - w.clientWidth / 2; }
   }
 }
+const load = () => api(url).then(r => { if (!r.offline || $('#box').hidden) show(r); return r; });
 $('#go').onclick = async () => {
   $('#go').disabled = true;
-  const r = await api(url + '/checkin', {});
+  const r = await api('/api/scan', { text: location.pathname });
   $('#go').disabled = false;
-  if (r.offline) $('#msg').textContent = r.error; else show(r);
+  if (r.error) $('#msg').textContent = r.login ? 'Phiên đăng nhập đã hết. Mở trang Quét điểm danh để đăng nhập lại.' : r.error; else load();
 };
-api(url).then(show);
+// CBNV đang mở mã sẽ thấy trạng thái đổi sau khi được quét.
+load().then(function next(r) { if (r.offline || (r.person && !r.person.at && !r.staff)) setTimeout(() => (document.hidden ? next(r) : load().then(next)), 5000); });
 </script></body></html>

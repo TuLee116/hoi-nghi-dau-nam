@@ -1,6 +1,6 @@
 # Điểm danh hội nghị bằng mã QR
 
-Mỗi CBNV có một mã QR gắn với một ghế. Khi xác nhận điểm danh, ghế đó sáng lên trên màn chiếu theo thời gian thực. Hệ thống chạy trên một máy trong mạng nội bộ.
+Mỗi CBNV có một mã QR gắn với một ghế. Người được phân công quét mã của CBNV, ghế đó sáng lên trên màn chiếu theo thời gian thực. Hệ thống chạy trên một máy trong mạng nội bộ hoặc trên Railway.
 
 ## Cài đặt
 
@@ -12,6 +12,17 @@ Trang "Thiết kế sơ đồ" cho phép kéo thả ghế, bàn tròn, sân kh�
 
 Xem `HUONG DAN.txt` để biết cách dùng trong ngày hội nghị.
 
+## Chạy trên Railway
+
+| Mục | Giá trị |
+|---|---|
+| Biến `ADMIN_PASSWORD` | Bắt buộc, tối thiểu 10 ký tự |
+| Volume | Mount path `/data` |
+| Networking | Generate Domain, sau đó deploy lại |
+| Số bản chạy | 1 replica |
+
+Dùng tên miền riêng khác thì đặt thêm biến `PUBLIC_URL`, ví dụ `https://diemdanh.example.com`.
+
 ## Dữ liệu riêng
 
-Danh sách CBNV, kết quả điểm danh, mã PIN (`data/`), ảnh QR (`ANH QR/`) và mọi file Excel đều nằm trong `.gitignore`, không được đưa lên GitHub.
+Danh sách CBNV, kết quả điểm danh, mã đăng nhập (`data/`) và mọi file Excel đều nằm trong `.gitignore`, không được đưa lên GitHub.

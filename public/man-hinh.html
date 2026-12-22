@@ -46,6 +46,7 @@ async function hello() {
   }
   $('#hello').classList.remove('show'); busy = false;
 }
+needLogin('/api/staff').then(() => {
 const es = new EventSource('/api/events');
 es.addEventListener('state', e => {
   st = JSON.parse(e.data); $('#company').textContent = st.company; $('#title').textContent = st.title;
@@ -58,6 +59,7 @@ es.addEventListener('checkin', e => {
   queue.push(p); hello();
 });
 es.onerror = () => { $('#off').hidden = false; };
+});
 const awake = () => navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {});
 awake(); document.addEventListener('visibilitychange', () => { if (!document.hidden) awake(); });
 </script></body></html>

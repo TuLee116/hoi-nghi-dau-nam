@@ -14,22 +14,40 @@ CHUẨN BỊ (trước hội nghị)
    - Bấm "Lưu sơ đồ" thì màn chiếu và điện thoại mới đổi theo. Nên chốt chỗ ngồi trước khi in thẻ.
 4. Chốt địa chỉ máy chủ TRƯỚC KHI IN: tại hội trường, đặt IP tĩnh cho máy chủ trên bộ phát wifi
    sẽ dùng, chọn đúng địa chỉ đó trong "Địa chỉ máy chủ ghi trong mã QR", bấm "Lưu thông tin".
-5. Bấm "In thẻ QR" (8 thẻ mỗi trang A4) hoặc "Lưu ảnh QR từng người" để gửi qua Zalo
-   (ảnh nằm trong thư mục ANH QR).
+5. Bấm "In thẻ QR" (8 thẻ mỗi trang A4) hoặc "Tải ảnh QR từng người" (file nén) để gửi qua Zalo.
+   Mỗi CBNV có một mã riêng. CBNV mở mã của mình chỉ xem được số ghế, không tự điểm danh được.
+6. Gửi cho người được phân công quét: địa chỉ trang Quét điểm danh và mã người quét
+   (xem ở trang Quản trị). Mỗi người nhập họ tên của mình để báo cáo ghi lại ai đã quét.
 
 NGÀY HỘI NGHỊ
-1. Máy chủ nối cùng wifi với khách. Chạy hệ thống, bấm "Mở điểm danh".
-2. Mở "Màn chiếu sơ đồ" trên máy nối máy chiếu, bấm F11 để toàn màn hình.
-3. Có 3 cách điểm danh, dùng song song được:
-   - CBNV quét mã bằng camera điện thoại (đang nối wifi hội trường), bấm "Xác nhận điểm danh".
-   - Lễ tân mở "Bàn lễ tân", quét thẻ bằng máy quét USB hoặc webcam của máy chủ.
-   - Khách quên mã: lễ tân tìm theo tên hoặc Mã NV rồi bấm "Điểm danh".
+1. Trang Quản trị: bấm "Mở điểm danh".
+2. Laptop nối máy chiếu: mở "Màn chiếu sơ đồ", đăng nhập bằng mã người quét, bấm F11.
+3. Người được phân công mở trang "Quét điểm danh", bấm "Bật camera quét" và quét mã của CBNV.
+   Quét xong, ghế của CBNV đó sáng lên trên màn chiếu.
+   - Có thể dùng máy quét USB cắm vào laptop.
+   - CBNV quên mã: tìm theo tên hoặc Mã NV rồi bấm "Điểm danh".
 4. Kết thúc: bấm "Đóng điểm danh" và "Xuất báo cáo Excel".
 
 LƯU Ý
-- Máy khác mở trang Quản trị hoặc Bàn lễ tân phải nhập mã PIN (xem ở trang Quản trị).
-- Trang màn chiếu hiện họ tên và phòng ban, ai nối cùng wifi cũng xem được.
-- Wifi không được bật chế độ cách ly thiết bị (AP/Client Isolation).
-- Kết quả được lưu ngay vào thư mục data. Tắt máy đột ngột rồi chạy lại vẫn còn dữ liệu.
-- Chuyển sang máy khác: chép cả thư mục này. Máy đó cần có Node.js (nodejs.org),
-  hoặc chép file node.exe vào cùng thư mục.
+- Mã quản trị có toàn quyền, chỉ người phụ trách giữ. Mã người quét chỉ quét và xem sơ đồ.
+- Lộ mã người quét: bấm "Đổi mã người quét", mọi người đang quét phải đăng nhập lại.
+- Chạy trong mạng nội bộ (không có HTTPS) thì điện thoại không bật được camera trên trang.
+  Khi đó đăng nhập trang Quét điểm danh trước, rồi dùng ứng dụng Camera quét mã, mở liên kết và
+  bấm "Ghi nhận điểm danh". Chạy trên Railway thì camera trên trang dùng được bình thường.
+- Kết quả được lưu ngay. Tắt máy đột ngột rồi chạy lại vẫn còn dữ liệu.
+
+CHẠY TRÊN RAILWAY (không cần mang máy chủ tới hội trường)
+1. Tạo tài khoản tại railway.com, tạo project mới từ repo GitHub hoi-nghi-dau-nam.
+2. Mục Variables của dịch vụ: thêm ADMIN_PASSWORD, tự đặt mật khẩu dài từ 10 ký tự.
+   Chưa có biến này thì hệ thống không khởi động.
+3. Gắn một Volume vào dịch vụ, mount path: /data. Không có Volume thì dữ liệu mất mỗi lần cập nhật.
+4. Mục Settings, phần Networking: tạo tên miền (Generate Domain), rồi deploy lại.
+5. Mở tên miền đó, đăng nhập bằng ADMIN_PASSWORD, nạp danh sách, thiết kế sơ đồ, rồi mới in thẻ.
+   Đổi tên miền sau khi in: quét điểm danh vẫn được, nhưng CBNV không mở được trang xem ghế.
+6. Chỉ chạy một bản (1 replica). Không cập nhật mã nguồn trong lúc hội nghị vì hệ thống sẽ
+   ngắt một lúc khi khởi động lại.
+
+DỰ PHÒNG KHI MẤT INTERNET
+- Trước giờ hội nghị, bấm "Tải bản sao lưu" được file data.json. Trên laptop dự phòng đã cài
+  hệ thống, đặt file này vào thư mục data rồi chạy "CHAY HE THONG.bat". Mã QR đã in vẫn quét được.
+- File data.json chứa danh sách CBNV và mã đăng nhập, không gửi cho người khác.

@@ -1,6 +1,6 @@
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { exec } = require('child_process');
-const QRCode = require('qrcode');
+const QRCode = require('qrcode'), JSZip = require('jszip');
 const xl = require('./lib/excel'), store = require('./lib/store');
 
 const PORT = Number(process.env.PORT) || store.db.settings.port;
@@ -11,13 +11,26 @@ const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 const ips = () => Object.values(os.networkInterfaces()).flat().filter(a => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')).map(a => a.address);
 const host = () => store.db.settings.host || ips()[0] || 'localhost';
-const urlOf = p => `http://${host()}:${PORT}/c/${p.token}`;
+// Có tên miền công khai (Railway) thì mã QR dùng tên miền đó và không máy nào được miễn đăng nhập.
+const ONLINE = process.env.PUBLIC_URL || (process.env.RAILWAY_PUBLIC_DOMAIN && 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN) || '';
+const HOSTED = !!(ONLINE || process.env.RAILWAY_ENVIRONMENT_NAME);
+const base = () => (ONLINE ? ONLINE.replace(/\/+$/, '') : `http://${host()}:${PORT}`);
+const urlOf = p => `${base()}/c/${p.token}`;
+const adminCode = () => process.env.ADMIN_PASSWORD || store.db.settings.adminCode;
 
 // ---------- quyền ----------
-const sessions = new Set(), fails = new Map();
-const isLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
+// Hai quyền: "admin" toàn quyền; "staff" là người được phân công, chỉ quét mã và xem sơ đồ.
+// Phiên đăng nhập ký bằng khóa có kèm mã đăng nhập: đổi mã thì phiên cũ hết hiệu lực.
+const sign = (role, txt) => crypto.createHmac('sha256', store.db.settings.secret + (role === 'admin' ? adminCode() : store.db.settings.staffCode)).update(role + '.' + txt).digest('hex');
+const same = (a, b) => crypto.timingSafeEqual(crypto.createHash('sha256').update(String(a)).digest(), crypto.createHash('sha256').update(String(b)).digest());
+const isLocal = req => !HOSTED && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
   && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '');
-const isAdmin = req => isLocal(req) || sessions.has((/(?:^|;\s*)sid=([a-f0-9]+)/.exec(req.headers.cookie || '') || [])[1]);
+function userOf(req) {
+  if (isLocal(req)) return { role: 'admin', name: 'Quản trị' };
+  const m = /(?:^|;\s*)sid=(admin|staff)\.(([\w-]*)\.(\d+))\.([a-f0-9]{64})/.exec(req.headers.cookie || '');
+  if (!m || Number(m[4]) < Date.now() || !same(sign(m[1], m[2]), m[5])) return null;
+  return { role: m[1], name: Buffer.from(m[3], 'base64url').toString() };
+}
 
 // ---------- realtime ----------
 const clients = new Set();
@@ -42,6 +55,10 @@ function checkin(p, via) {
   cast('checkin', { id: store.db.people.indexOf(p), at: p.at });
   return { ok: true };
 }
+async function qrSvg(res, p) {
+  res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
+  res.end(await QRCode.toString(urlOf(p), { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }));
+}
 const card = p => ({ code: p.code, name: p.name, dept: p.dept, role: p.role, seat: p.seat, at: p.at });
 
 // ---------- http ----------
@@ -60,47 +77,73 @@ async function api(req, res, url) {
   const p = url.pathname, db = store.db, post = req.method === 'POST';
   if (post && req.headers['x-app'] !== '1') return json(res, 403, { error: 'Yêu cầu không hợp lệ.' });
 
-  // ----- công khai trong mạng nội bộ -----
+  const me = userOf(req);
+  // ----- không cần đăng nhập: CBNV mở mã QR của chính mình -----
+  const m = /^\/api\/c\/(\d{12})(\/qr\.svg)?$/.exec(p);
+  if (m) {
+    const who = db.people.find(x => x.token === m[1]);
+    if (!who) return json(res, 404, { error: 'Mã QR không có trong danh sách. Vui lòng liên hệ bàn lễ tân.' });
+    if (m[2]) return qrSvg(res, who);
+    const { bg, ...map } = db.layout;
+    return json(res, 200, { person: card(who), company: db.settings.company, title: db.settings.title, layout: map, staff: !!me });
+  }
+  if (p === '/api/login' && post) {
+    const b = await jbody(req), code = String(b.code || '').trim(), name = String(b.name || '').trim().slice(0, 60);
+    const role = same(code, adminCode()) ? 'admin' : same(code.toUpperCase(), db.settings.staffCode) ? 'staff' : '';
+    if (!role) { await new Promise(r => setTimeout(r, 700)); return json(res, 401, { error: 'Mã đăng nhập không đúng.' }); }
+    if (role === 'staff' && !name) return json(res, 400, { error: 'Nhập họ tên của bạn để hệ thống ghi lại ai đã quét.' });
+    const txt = `${Buffer.from(name || 'Quản trị').toString('base64url')}.${Date.now() + 3 * 864e5}`;
+    res.setHeader('Set-Cookie', `sid=${role}.${txt}.${sign(role, txt)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=259200${ONLINE.startsWith('https') ? '; Secure' : ''}`);
+    return json(res, 200, { ok: true, role });
+  }
+
+  // ----- từ đây phải đăng nhập -----
+  if (!me) return json(res, 401, { error: 'Cần đăng nhập.', login: true });
+
   if (p === '/api/events') {
-    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.write('retry: 1500\n\n');
     send(res, 'state', screenState());
     clients.add(res); req.on('close', () => clients.delete(res));
     return;
   }
-  const m = /^\/api\/c\/(\d{12})(\/checkin)?$/.exec(p);
-  if (m) {
-    const who = db.people.find(x => x.token === m[1]);
-    if (!who) return json(res, 404, { error: 'Mã QR không có trong danh sách. Vui lòng liên hệ bàn lễ tân.' });
-    const r = m[2] && post ? checkin(who, 'Tự quét') : {};
-    return json(res, r.error ? 409 : 200, { ...r, person: card(who), company: db.settings.company, title: db.settings.title, open: db.settings.open, layout: db.layout });
+  if (p === '/api/staff') return json(res, 200, { me, open: db.settings.open, people: db.people.map((x, id) => ({ id, ...card(x) })) });
+  if (p === '/api/scan' && post) {
+    // Lấy 12 chữ số cuối: dùng được kể cả khi địa chỉ máy chủ trong mã QR đã cũ.
+    const t = (/(\d{12})\D*$/.exec(String((await jbody(req)).text || '')) || [])[1];
+    const who = t && db.people.find(x => x.token === t);
+    if (!who) return json(res, 404, { error: 'Mã QR không có trong danh sách.' });
+    const r = checkin(who, me.name);
+    return json(res, r.error ? 409 : 200, { ...r, person: card(who) });
   }
-  if (p === '/api/login' && post) {
-    const ip = req.socket.remoteAddress, f = fails.get(ip) || { n: 0, until: 0 };
-    if (f.until > Date.now()) return json(res, 429, { error: 'Nhập sai nhiều lần. Thử lại sau 1 phút.' });
-    if (String((await jbody(req)).pin) !== db.settings.pin) {
-      f.n++; if (f.n >= 5) { f.n = 0; f.until = Date.now() + 60000; }
-      fails.set(ip, f);
-      return json(res, 401, { error: 'Mã PIN không đúng.' });
-    }
-    fails.delete(ip);
-    const sid = crypto.randomBytes(24).toString('hex'); sessions.add(sid);
-    res.setHeader('Set-Cookie', `sid=${sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400`);
-    return json(res, 200, { ok: true });
+  if (p === '/api/manual' && post) {
+    const b = await jbody(req), who = db.people[b.id];
+    if (!who || who.code !== b.code) return json(res, 409, { error: 'Danh sách vừa thay đổi. Hãy tải lại trang.' });
+    const r = checkin(who, me.name + ' (nhập tay)');
+    return json(res, r.error ? 409 : 200, { ...r, person: card(who) });
   }
 
-  // ----- từ đây cần quyền quản trị -----
-  if (!isAdmin(req)) return json(res, 401, { error: 'Cần nhập mã PIN.', login: true });
+  // ----- từ đây chỉ dành cho quản trị -----
+  if (me.role !== 'admin') return json(res, 403, { error: 'Trang này cần mã quản trị.', login: true });
 
-  if (p === '/api/admin') return json(res, 200, { rev: db.rev, layout: db.layout, settings: db.settings, host: host(), ips: ips(), port: PORT,
+  if (p === '/api/admin') return json(res, 200, { rev: db.rev, layout: db.layout, host: host(), ips: ips(), port: PORT, base: base(), online: HOSTED,
+    volatile: HOSTED && !process.env.RAILWAY_VOLUME_MOUNT_PATH && !process.env.DATA_DIR,
+    settings: { ...db.settings, secret: undefined, adminCode: HOSTED ? undefined : adminCode() },
     seats: db.layout.items.filter(i => i.seat).length, people: db.people.map((x, id) => ({ id, ...x })) });
+  if (p === '/api/saoluu.json') { res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="data.json"' }); return res.end(JSON.stringify(db)); }
+  if (p === '/api/qr.zip') {
+    const z = new JSZip(), safe = s => String(s).replace(/[<>:"/\\|?*\x00-\x1f]/g, '-');
+    for (const x of db.people) z.file(safe(`${x.seat || 'CHUA XEP'} - ${x.code} - ${x.name}`) + '.png', await QRCode.toBuffer(urlOf(x), { width: 600, margin: 3 }));
+    const buf = await z.generateAsync({ type: 'nodebuffer' });
+    res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="Anh_QR.zip"' });
+    return res.end(buf);
+  }
   if (p === '/api/mau.xlsx') return download(res, 'Mau_DanhSach_SoDo.xlsx', await xl.sampleWorkbook());
   if (p === '/api/baocao.xlsx') return download(res, 'BaoCao_DiemDanh.xlsx', await xl.reportWorkbook(db.people, db.settings.title));
   if (p === '/api/qr.svg') {
     const who = db.people[Number(url.searchParams.get('id'))];
     if (!who) return json(res, 404, { error: 'Không tìm thấy.' });
-    res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
-    return res.end(await QRCode.toString(urlOf(who), { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }));
+    return qrSvg(res, who);
   }
   if (p === '/api/nen' && !post) {
     const f = url.searchParams.get('f') || '', full = path.join(store.dir, f);
@@ -110,14 +153,6 @@ async function api(req, res, url) {
   }
   if (!post) return json(res, 404, { error: 'Không tìm thấy.' });
 
-  if (p === '/api/scan') {
-    // Lấy 12 chữ số cuối: dùng được kể cả khi địa chỉ máy chủ trong mã QR đã cũ.
-    const t = (/(\d{12})\D*$/.exec(String((await jbody(req)).text || '')) || [])[1];
-    const who = t && db.people.find(x => x.token === t);
-    if (!who) return json(res, 404, { error: 'Mã QR không có trong danh sách.' });
-    const r = checkin(who, 'Lễ tân quét');
-    return json(res, r.error ? 409 : 200, { ...r, person: card(who) });
-  }
   if (p === '/api/import') {
     const data = await xl.readWorkbook(await body(req), url.searchParams.get('keep') ? db.layout : null);
     if (data.errors.length) return json(res, 400, { errors: data.errors });
@@ -147,11 +182,10 @@ async function api(req, res, url) {
     // Kiểm tra cả mã NV vì danh sách có thể vừa được nạp lại ở máy khác.
     if (!who || who.code !== b.code) return json(res, 409, { error: 'Danh sách vừa thay đổi. Hãy tải lại trang.' });
     let r = {};
-    if (b.action === 'in') r = checkin(who, 'Lễ tân nhập tay');
-    else if (b.action === 'out') { who.at = null; who.via = null; store.save(); }
+    if (b.action === 'out') { who.at = null; who.via = null; store.save(); }
     else if (b.action === 'seat') r = store.setSeat(who, String(b.seat || '').trim());
     if (r.error) return json(res, 409, r);
-    if (b.action !== 'in') refresh();
+    refresh();
     return json(res, 200, { ...r, person: card(who) });
   }
   if (p === '/api/settings') {
@@ -168,13 +202,9 @@ async function api(req, res, url) {
     store.save(); refresh();
     return json(res, 200, { ok: true });
   }
-  if (p === '/api/qr-png') {
-    const dir = path.join(__dirname, 'ANH QR');
-    fs.mkdirSync(dir, { recursive: true });
-    for (const f of fs.readdirSync(dir)) if (f.endsWith('.png')) fs.unlinkSync(path.join(dir, f));
-    const safe = s => String(s).replace(/[<>:"/\\|?*\x00-\x1f]/g, '-');
-    for (const x of db.people) await QRCode.toFile(path.join(dir, safe(`${x.seat || 'CHUA XEP'} - ${x.code} - ${x.name}`) + '.png'), urlOf(x), { width: 600, margin: 3 });
-    return json(res, 200, { count: db.people.length, dir });
+  if (p === '/api/new-staff-code') {
+    db.settings.staffCode = store.newCode(8); store.save();
+    return json(res, 200, { ok: true });
   }
   json(res, 404, { error: 'Không tìm thấy.' });
 }
@@ -189,6 +219,8 @@ function page(req, res, p) {
 }
 
 const server = http.createServer(async (req, res) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow'); res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('X-Frame-Options', 'DENY');
   try {
     const url = new URL(req.url, 'http://x');
     const p = decodeURIComponent(url.pathname);
@@ -204,11 +236,16 @@ server.on('error', e => {
 });
 
 (async () => {
+  if (HOSTED && String(process.env.ADMIN_PASSWORD || '').length < 10) {
+    console.error('\n  Chưa đặt biến ADMIN_PASSWORD (tối thiểu 10 ký tự) nên hệ thống không khởi động.\n');
+    process.exit(1);
+  }
   if (!store.db.layout) store.importData(await xl.readWorkbook(await xl.sampleWorkbook()));
   store.save();
   server.listen(PORT, '0.0.0.0', () => {
-    const L = `http://${host()}:${PORT}`;
-    console.log(`\n  HỆ THỐNG ĐIỂM DANH ĐANG CHẠY - không đóng cửa sổ này\n\n  Trên máy này : http://localhost:${PORT}\n  Máy khác     : ${L}\n  Màn chiếu    : ${L}/man-hinh\n  Mã PIN       : ${store.db.settings.pin}\n`);
+    if (HOSTED) return console.log(`Hệ thống đang chạy tại ${base()}`);
+    const L = base();
+    console.log(`\n  HỆ THỐNG ĐIỂM DANH ĐANG CHẠY - không đóng cửa sổ này\n\n  Trên máy này : http://localhost:${PORT}\n  Máy khác     : ${L}\n  Màn chiếu    : ${L}/man-hinh\n  Mã quản trị  : ${adminCode()}\n  Mã người quét: ${store.db.settings.staffCode}\n`);
     if (!process.env.NO_OPEN && process.platform === 'win32') exec(`start "" http://localhost:${PORT}`);
   });
 })();
