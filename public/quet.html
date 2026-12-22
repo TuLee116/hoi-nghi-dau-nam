@@ -1,0 +1,69 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bàn lễ tân</title>
+<link rel="stylesheet" href="/common.css"><style>
+body{max-width:1100px;margin:auto;padding:20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}h1{font-size:22px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:800px){.g{grid-template-columns:1fr}}
+#res{min-height:290px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+#res b{font-size:32px;line-height:1.2;font-weight:800}#res strong{font-size:58px;line-height:1.1;font-weight:800}
+#res.ok{background:#d9f2e4;border-color:#176b45}#res.again{background:#fff0c9;border-color:#b98500}#res.bad{background:#fbe0e0;border-color:#a82a2a}
+video{width:100%;border-radius:12px;background:#10172a;margin-top:12px;max-height:340px}
+form{display:flex;gap:8px;margin:6px 0 12px}
+#list{display:grid;gap:6px;margin-top:8px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+#warn{background:#fff0c9;color:var(--warn);padding:10px 14px;border-radius:8px;margin-bottom:14px;font-weight:600}
+</style></head><body>
+<header><h1>Bàn lễ tân</h1><b id="n"></b></header>
+<p id="warn" hidden>Điểm danh đang đóng. Mở tại trang Quản trị trước khi đón khách.</p>
+<div class="g"><section>
+<label for="code">Máy quét QR (để con trỏ ở ô này)</label><form id="f"><input id="code" autocomplete="off" autofocus><button>Ghi nhận</button></form>
+<button id="cam">Bật camera quét</button> <span class="mut" id="cm" role="status"></span><video id="v" hidden muted playsinline></video>
+<p style="margin-top:20px"><label for="q">Khách quên mã QR: tìm theo tên hoặc Mã NV</label></p><input id="q" type="search" autocomplete="off"><div id="list"></div>
+</section><div id="res" role="status"><p class="mut">Kết quả quét sẽ hiện ở đây.</p></div></div>
+<script src="/common.js"></script><script src="/jsQR.js"></script><script>
+let people = [], open = true;
+const top_ = () => { $('#n').textContent = `Có mặt ${people.filter(p => p.at).length} / ${people.length}`; $('#warn').hidden = open; };
+let ac; function beep(ok) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = ok ? 1050 : 260; g.gain.value = .12; o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + (ok ? .12 : .4)); } catch {} }
+function show(r) {
+  const b = $('#res'), p = r.person; b.className = r.error ? 'bad' : r.again ? 'again' : 'ok'; b.replaceChildren();
+  b.append(el('p', '', r.error || (r.again ? `Đã điểm danh trước đó, lúc ${hhmm(p.at)}` : 'Điểm danh thành công')));
+  if (p) b.append(el('b', '', p.name), el('span', '', [p.code, p.dept].filter(Boolean).join(', ')), el('strong', '', p.seat ? `Ghế ${p.seat}` : 'Chưa xếp ghế'));
+  beep(!r.error);
+}
+async function scan(text) { const r = await api('/api/scan', { text }); if (r.login) return location.reload(); show(r); }
+$('#f').onsubmit = e => { e.preventDefault(); const t = $('#code').value; $('#code').value = ''; if (t.trim()) scan(t); $('#code').focus(); };
+function list() {
+  const q = fold($('#q').value); $('#list').replaceChildren(); if (q.length < 2) return;
+  for (const p of people.filter(p => fold(p.name).includes(q) || fold(p.code).includes(q)).slice(0, 8)) {
+    const d = el('div', 'row'), i = el('span', '', `${p.name} (${p.code}${p.seat ? ', ghế ' + p.seat : ''})`), b = el('button', '', p.at ? 'Đã có mặt' : 'Điểm danh');
+    b.disabled = !!p.at; b.onclick = async () => { b.disabled = true; show(await api('/api/person', { id: p.id, code: p.code, action: 'in' })); $('#q').value = ''; list(); $('#code').focus(); };
+    d.append(i, b); $('#list').append(d);
+  }
+}
+$('#q').oninput = list;
+let on = false, last = '', seen = 0;
+$('#cam').onclick = async () => {
+  const v = $('#v');
+  if (on) { on = false; v.srcObject.getTracks().forEach(t => t.stop()); v.hidden = true; $('#cam').textContent = 'Bật camera quét'; return; }
+  if (!navigator.mediaDevices) { $('#cm').textContent = 'Camera trong trang này chỉ chạy trên máy chủ (localhost). Trên điện thoại, dùng ứng dụng Camera quét thẳng mã QR của khách.'; return; }
+  try { v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } }); }
+  catch { $('#cm').textContent = 'Không mở được camera. Kiểm tra quyền camera của trình duyệt.'; return; }
+  $('#cm').textContent = ''; v.hidden = false; await v.play(); on = true; $('#cam').textContent = 'Tắt camera';
+  const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+  (function tick() {
+    if (!on) return;
+    if (v.videoWidth) {
+      c.width = 640; c.height = Math.round(640 * v.videoHeight / v.videoWidth); x.drawImage(v, 0, 0, c.width, c.height);
+      const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height), now = Date.now();
+      // Mã còn nằm trước camera thì không ghi nhận lại.
+      if (r && r.data) { if (r.data !== last || now - seen > 3000) scan(r.data); last = r.data; seen = now; }
+    }
+    setTimeout(tick, 120);
+  })();
+};
+async function load() { const r = await api('/api/admin'); if (r.people) { people = r.people; open = r.settings.open; top_(); list(); } }
+needAdmin().then(() => {
+  $('#code').focus();
+  const es = new EventSource('/api/events');
+  es.addEventListener('state', load);
+  es.addEventListener('checkin', e => { const d = JSON.parse(e.data); if (people[d.id]) { people[d.id].at = d.at; top_(); list(); } });
+});
+</script></body></html>

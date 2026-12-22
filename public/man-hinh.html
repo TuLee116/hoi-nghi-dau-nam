@@ -1,0 +1,63 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sơ đồ điểm danh</title>
+<link rel="stylesheet" href="/common.css"><style>
+body{height:100vh;overflow:hidden;background:#10172a;color:#eef1f8;display:grid;grid-template-rows:auto 1fr;--seatbg:#1a2440;--seatline:#3d4b70;--seatink:#b4bfd9;--labbg:#26314f;--labink:#cdd6ea;--hit:#5cc8ff}
+header{display:flex;align-items:center;gap:28px;padding:14px 28px}
+.t{flex:1;min-width:0}.t p{color:#a9b5d1;font-size:clamp(13px,1.1vw,20px)}
+h1{font-size:clamp(18px,2.1vw,40px);line-height:1.2;font-weight:800;text-wrap:balance}
+#find{width:clamp(170px,17vw,300px);background:#1a2440;border-color:#3d4b70;color:#fff}#find::placeholder{color:#a9b5d1}
+.n{text-align:right;line-height:1.1;white-space:nowrap}.n b{font-size:clamp(30px,3.6vw,70px);font-weight:800;color:var(--lamp);font-variant-numeric:tabular-nums}.n i{font-style:normal;font-size:clamp(18px,1.8vw,34px);color:#a9b5d1}
+main{min-height:0;padding:4px 28px 24px}
+.seat.on{box-shadow:0 0 16px rgba(255,200,61,.4)}
+.seat.new{animation:lit 1.4s ease-out 3}
+@keyframes lit{0%{box-shadow:0 0 0 0 rgba(255,226,140,1)}100%{box-shadow:0 0 0 34px rgba(255,226,140,0)}}
+.seat.new{z-index:3}
+#hello{position:fixed;left:50%;top:10px;transform:translate(-50%,-160%);background:#fff;color:#17213a;border-radius:14px;padding:8px 34px 12px;text-align:center;transition:transform .35s ease-out;max-width:88vw;box-shadow:0 12px 50px rgba(0,0,0,.55);z-index:5}
+#hello.show{transform:translate(-50%,0)}
+#hello b{display:block;font-size:clamp(24px,3vw,56px);line-height:1.2;font-weight:800}#hello span{font-size:clamp(16px,1.5vw,28px)}
+#off{position:fixed;top:0;left:0;right:0;background:#a82a2a;color:#fff;text-align:center;padding:6px;z-index:6}
+@media(max-width:700px){header{flex-wrap:wrap;gap:8px 14px;padding:10px}.t{flex-basis:55%}#find{order:3;width:100%}main{padding:4px 8px 10px}}
+@media(prefers-reduced-motion:reduce){.seat.new{animation:none}#hello{transition:none}}
+</style></head><body>
+<div id="off" hidden role="status">Mất kết nối với máy chủ, đang kết nối lại…</div>
+<header><div class="t"><p id="company"></p><h1 id="title"></h1></div>
+<input id="find" type="search" placeholder="Tìm tên hoặc ghế" aria-label="Tìm tên hoặc ghế" autocomplete="off">
+<div class="n"><b id="in">0</b><i> / <span id="all">0</span></i></div></header>
+<main><div id="map"></div></main>
+<div id="hello" role="status"><b></b><span></span></div>
+<script src="/common.js"></script><script>
+let st, cells = new Map();
+const count = () => { $('#in').textContent = st.people.filter(p => p.at).length; $('#all').textContent = st.people.length; };
+function find() {
+  const q = fold($('#find').value);
+  for (const p of st.people) { const c = cells.get(p.id); if (c) c.classList.toggle('hit', !!q && (fold(p.name).includes(q) || fold(p.seat) === q)); }
+}
+$('#find').oninput = find;
+const queue = []; let busy = false;
+async function hello() {
+  if (busy) return; busy = true;
+  while (queue.length) {
+    // Khách vào dồn dập thì rút ngắn thời gian chào để không bị trễ.
+    if (queue.length > 6) queue.splice(0, queue.length - 6);
+    const p = queue.shift();
+    $('#hello b').textContent = p.name;
+    $('#hello span').textContent = [p.seat ? `Ghế ${p.seat}` : 'Chưa xếp chỗ', p.dept].filter(Boolean).join(', ');
+    $('#hello').classList.add('show');
+    await new Promise(r => setTimeout(r, queue.length ? 1300 : 3800));
+  }
+  $('#hello').classList.remove('show'); busy = false;
+}
+const es = new EventSource('/api/events');
+es.addEventListener('state', e => {
+  st = JSON.parse(e.data); $('#company').textContent = st.company; $('#title').textContent = st.title;
+  cells = drawMap($('#map'), st.layout, st.people); count(); find(); $('#off').hidden = true;
+});
+es.addEventListener('checkin', e => {
+  const { id, at } = JSON.parse(e.data), p = st.people[id]; if (!p) return;
+  p.at = at; count();
+  const c = cells.get(id); if (c) { c.classList.add('on', 'new'); setTimeout(() => c.classList.remove('new'), 4300); }
+  queue.push(p); hello();
+});
+es.onerror = () => { $('#off').hidden = false; };
+const awake = () => navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {});
+awake(); document.addEventListener('visibilitychange', () => { if (!document.hidden) awake(); });
+</script></body></html>

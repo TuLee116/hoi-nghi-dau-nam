@@ -1,0 +1,8 @@
+node_modules/
+node.exe
+# Dữ liệu CBNV, mã PIN và mã QR: không đưa lên GitHub
+data/
+ANH QR/
+*.xlsx
+*.xls
+*.csv

@@ -1,0 +1,45 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Điểm danh</title>
+<link rel="stylesheet" href="/common.css"><style>
+body{max-width:520px;margin:auto;padding:20px 16px 40px}
+h1{font-size:17px;line-height:1.35}
+.who{margin:18px 0 16px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
+.who b{display:block;font-size:26px;line-height:1.25;font-weight:800;text-wrap:balance}
+.s{display:flex;align-items:baseline;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.s strong{font-size:40px;line-height:1;font-weight:800}
+.who.on{background:var(--lamp);border-color:var(--lamp);color:#2b1d00}.who.on .mut{color:#4d3800}.who.on .s{border-color:rgba(0,0,0,.2)}
+#go{width:100%;min-height:58px;font-size:18px}
+#msg{margin:12px 0;font-weight:600}
+h2{font-size:16px;margin:22px 0 10px}
+#wrap{overflow-x:auto;padding:5px}#map{min-width:var(--mw)}
+</style></head><body>
+<p class="mut" id="company"></p><h1 id="title">Đang tải…</h1>
+<div id="box" hidden><div class="who" id="who"><b id="name"></b><span class="mut" id="dept"></span><div class="s"><span>Ghế của bạn</span><strong id="seat"></strong></div></div>
+<button class="main" id="go">Xác nhận điểm danh</button></div>
+<p id="msg" role="status"></p>
+<div id="mapbox" hidden><h2>Vị trí ngồi (ô viền xanh)</h2><div id="wrap"><div id="map"></div></div></div>
+<script src="/common.js"></script><script>
+const url = '/api' + location.pathname;
+function show(r) {
+  if (!r.person) { $('#title').textContent = r.offline ? 'Chưa kết nối được' : 'Mã QR không hợp lệ'; $('#msg').textContent = r.error; return; }
+  const p = r.person;
+  $('#company').textContent = r.company; $('#title').textContent = r.title; $('#box').hidden = false;
+  $('#name').textContent = p.name; $('#dept').textContent = [p.dept, p.role].filter(Boolean).join(', ');
+  $('#seat').textContent = p.seat || 'Hỏi lễ tân';
+  $('#who').classList.toggle('on', !!p.at); $('#go').hidden = !!p.at;
+  $('#msg').textContent = p.at ? `Đã điểm danh lúc ${hhmm(p.at)}. Mời bạn vào chỗ ngồi.` : r.error || (r.open ? '' : 'Chưa mở điểm danh. Bạn có thể xem trước vị trí ngồi.');
+  if (p.seat) {
+    $('#mapbox').hidden = false;
+    $('#map').style.setProperty('--mw', r.layout.cols * 26 + 'px'); $('#map').style.height = r.layout.rows * 28 + 'px';
+    drawMap($('#map'), r.layout, [{ id: 0, name: p.name, seat: p.seat, at: p.at }], { names: false });
+    document.querySelectorAll('.free').forEach(x => { x.classList.remove('free'); });
+    const me = [...document.querySelectorAll('.seat')].find(x => x.dataset.seat === p.seat);
+    if (me) { me.classList.add('me'); const w = $('#wrap'); w.scrollLeft = me.offsetLeft - w.clientWidth / 2; }
+  }
+}
+$('#go').onclick = async () => {
+  $('#go').disabled = true;
+  const r = await api(url + '/checkin', {});
+  $('#go').disabled = false;
+  if (r.offline) $('#msg').textContent = r.error; else show(r);
+};
+api(url).then(show);
+</script></body></html>

@@ -1,0 +1,29 @@
+﻿HỆ THỐNG ĐIỂM DANH QR - HƯỚNG DẪN
+
+CHUẨN BỊ (trước hội nghị)
+1. Bấm đúp "CHAY HE THONG.bat". Trang Quản trị tự mở. Không đóng cửa sổ đen trong lúc sử dụng.
+   Lần đầu Windows hỏi về tường lửa: chọn Cho phép (Allow) cho loại mạng của wifi đang dùng.
+2. Mở "Mau_DanhSach_SoDo.xlsx" (hoặc bấm "Tải file mẫu" ở trang Quản trị), thay bằng danh sách CBNV và sơ đồ hội trường thật, lưu lại.
+   Sheet HuongDan trong file có cách vẽ sơ đồ.
+3. Trang Quản trị: bấm "Nạp file Excel". Nếu file có lỗi, hệ thống báo đúng dòng cần sửa.
+4. Chốt địa chỉ máy chủ TRƯỚC KHI IN: tại hội trường, đặt IP tĩnh cho máy chủ trên bộ phát wifi
+   sẽ dùng, chọn đúng địa chỉ đó trong "Địa chỉ máy chủ ghi trong mã QR", bấm "Lưu thông tin".
+5. Bấm "In thẻ QR" (8 thẻ mỗi trang A4) hoặc "Lưu ảnh QR từng người" để gửi qua Zalo
+   (ảnh nằm trong thư mục ANH QR).
+
+NGÀY HỘI NGHỊ
+1. Máy chủ nối cùng wifi với khách. Chạy hệ thống, bấm "Mở điểm danh".
+2. Mở "Màn chiếu sơ đồ" trên máy nối máy chiếu, bấm F11 để toàn màn hình.
+3. Có 3 cách điểm danh, dùng song song được:
+   - CBNV quét mã bằng camera điện thoại (đang nối wifi hội trường), bấm "Xác nhận điểm danh".
+   - Lễ tân mở "Bàn lễ tân", quét thẻ bằng máy quét USB hoặc webcam của máy chủ.
+   - Khách quên mã: lễ tân tìm theo tên hoặc Mã NV rồi bấm "Điểm danh".
+4. Kết thúc: bấm "Đóng điểm danh" và "Xuất báo cáo Excel".
+
+LƯU Ý
+- Máy khác mở trang Quản trị hoặc Bàn lễ tân phải nhập mã PIN (xem ở trang Quản trị).
+- Trang màn chiếu hiện họ tên và phòng ban, ai nối cùng wifi cũng xem được.
+- Wifi không được bật chế độ cách ly thiết bị (AP/Client Isolation).
+- Kết quả được lưu ngay vào thư mục data. Tắt máy đột ngột rồi chạy lại vẫn còn dữ liệu.
+- Chuyển sang máy khác: chép cả thư mục này. Máy đó cần có Node.js (nodejs.org),
+  hoặc chép file node.exe vào cùng thư mục.

@@ -1,0 +1,24 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thẻ QR</title>
+<link rel="stylesheet" href="/common.css"><style>
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:16px 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0}.bar select{width:auto}
+#p{width:190mm;margin:16px auto;display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.k{height:64mm;background:#fff;border:.3mm solid #9aa3b5;border-radius:2mm;padding:4mm;display:grid;grid-template-columns:40mm 1fr;gap:4mm;align-items:center;break-inside:avoid;overflow:hidden}
+.k img{width:40mm;height:40mm}.k p{font-size:8.5pt;line-height:1.3}.k b{display:block;font-size:14pt;line-height:1.2;font-weight:800;margin:2mm 0 1mm}.k strong{display:block;font-size:24pt;line-height:1.1;font-weight:800;margin-top:2mm}
+@page{size:A4;margin:10mm}
+@media print{.bar{display:none}body{background:#fff}#p{margin:0}}
+</style></head><body>
+<div class="bar"><button class="main" onclick="print()">In thẻ</button><label for="d">Phòng ban</label><select id="d"><option value="">Tất cả</option></select><span class="mut" id="u"></span></div><div id="p"></div>
+<script src="/common.js"></script><script>
+needAdmin().then(r => {
+  $('#u').textContent = `Mã QR đang dùng địa chỉ http://${r.host}:${r.port}`;
+  for (const d of new Set(r.people.map(p => p.dept).filter(Boolean))) $('#d').append(new Option(d, d));
+  const draw = () => {
+    $('#p').replaceChildren(...r.people.filter(p => !$('#d').value || p.dept === $('#d').value).map(p => {
+      const k = el('div', 'k'), i = el('img'), t = el('div'); i.src = `/api/qr.svg?id=${p.id}`; i.alt = `Mã QR của ${p.name}`;
+      t.append(el('p', '', r.settings.title), el('b', '', p.name), el('p', '', [p.code, p.dept].filter(Boolean).join(', ')), el('strong', '', p.seat ? `Ghế ${p.seat}` : 'Chưa xếp ghế'));
+      k.append(i, t); return k;
+    }));
+  };
+  $('#d').onchange = draw; draw();
+});
+</script></body></html>

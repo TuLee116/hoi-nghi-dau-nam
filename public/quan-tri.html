@@ -1,0 +1,63 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quản trị điểm danh</title>
+<link rel="stylesheet" href="/common.css"><style>
+.w{max-width:1180px;margin:auto;padding:20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}h1{font-size:23px;line-height:1.25}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+.note{background:#fff0c9;color:var(--warn);padding:10px 14px;border-radius:8px;margin-bottom:14px}.note.bad{background:#fbe0e0;color:var(--bad)}.note ul{margin:4px 0 0;padding-left:20px}
+.gate{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px}.gate>div{flex:1;min-width:210px}
+.gate .big{font-size:32px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px}@media(max-width:860px){.g{grid-template-columns:1fr}}
+.p{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:grid;gap:10px;align-content:start}h2{font-size:17px}.b{display:flex;gap:8px;flex-wrap:wrap}
+.lt{display:flex;gap:10px;margin:10px 0;align-items:center;flex-wrap:wrap}.lt input{flex:1;min-width:200px}.lt select{width:auto}
+.tb{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #e8ebf1;white-space:nowrap}th{background:#eef1f7}td button{min-height:34px;padding:4px 10px;font-size:14px}
+.y{color:var(--ok);font-weight:600}
+</style></head><body><div class="w">
+<div class="top"><div><p class="mut" id="company"></p><h1 id="title"></h1></div><nav><a class="btn" href="/man-hinh" target="_blank">Màn chiếu sơ đồ</a><a class="btn" href="/quet" target="_blank">Bàn lễ tân</a><a class="btn" href="/the" target="_blank">In thẻ QR</a></nav></div>
+<p class="note" id="sample" hidden>Đang dùng dữ liệu mẫu. Tải file mẫu, thay bằng danh sách và sơ đồ thật rồi nạp lại.</p>
+<p class="note bad" id="ipw" hidden></p><div id="msg" role="status"></div>
+<div class="gate"><div><p class="big" id="n"></p><p class="mut" id="n2"></p></div><div><b id="os"></b><p class="mut" id="od"></p></div><button class="main" id="open"></button></div>
+<div class="g"><section class="p"><h2>Danh sách và sơ đồ</h2><p class="mut">Một file Excel gồm sheet DanhSach và sheet SoDo.</p>
+<div class="b"><a class="btn" href="/api/mau.xlsx">Tải file mẫu</a><button class="main" id="imp">Nạp file Excel</button><input type="file" id="file" accept=".xlsx" hidden></div>
+<h2 style="margin-top:8px">Mã QR và báo cáo</h2><div class="b"><button id="png">Lưu ảnh QR từng người</button><a class="btn" href="/api/baocao.xlsx">Xuất báo cáo Excel</a><button class="bad" id="reset">Xóa kết quả điểm danh</button></div></section>
+<form class="p" id="set"><h2>Thông tin hội nghị</h2><label>Đơn vị<input name="company"></label><label>Tên hội nghị<input name="title"></label><label>Địa chỉ máy chủ ghi trong mã QR<select name="host"></select></label><p class="mut">Chốt địa chỉ này trước khi in thẻ. Mã PIN cho máy khác: <b id="pin"></b></p><div><button>Lưu thông tin</button></div></form></div>
+<h2>Danh sách CBNV</h2><div class="lt"><input id="q" type="search" placeholder="Tìm tên, Mã NV, phòng ban, ghế" aria-label="Tìm trong danh sách"><select id="flt" aria-label="Lọc trạng thái"><option value="">Tất cả</option><option value="1">Có mặt</option><option value="0">Chưa đến</option></select></div>
+<div class="tb"><table><thead><tr><th>Mã NV<th>Họ tên<th>Phòng ban<th>Ghế<th>Trạng thái<th></tr></thead><tbody id="tb"></tbody></table></div>
+</div><script src="/common.js"></script><script>
+let D;
+function msg(t, bad, items) { const m = $('#msg'); m.replaceChildren(); if (!t) return; const d = el('div', 'note' + (bad ? ' bad' : ''), t); if (items) { const u = el('ul'); items.slice(0, 15).forEach(x => u.append(el('li', '', x))); if (items.length > 15) u.append(el('li', '', `… và ${items.length - 15} lỗi khác`)); d.append(u); } m.append(d); }
+function stats() { const n = D.people.filter(p => p.at).length; $('#n').textContent = `${n} / ${D.people.length}`; $('#n2').textContent = `có mặt, sơ đồ có ${D.seats} ghế`; }
+function table() {
+  const q = fold($('#q').value), f = $('#flt').value;
+  $('#tb').replaceChildren(...D.people.filter(p => (!f || !!p.at === (f === '1')) && (!q || fold([p.name, p.code, p.dept, p.seat].join(' ')).includes(q))).map(p => {
+    const r = el('tr'), a = el('td', 'b'), s = el('button', '', 'Đổi ghế'), c = el('button', '', p.at ? 'Hủy điểm danh' : 'Điểm danh');
+    s.onclick = () => { const v = prompt(`Ghế mới cho ${p.name} (để trống nếu bỏ ghế). Ghế đã có người thì hai người đổi chỗ cho nhau.`, p.seat); if (v !== null) act(p, { action: 'seat', seat: v }); };
+    c.onclick = () => { if (!p.at || confirm(`Hủy điểm danh của ${p.name}?`)) act(p, { action: p.at ? 'out' : 'in' }); };
+    a.append(s, c); r.append(el('td', '', p.code), el('td', '', p.name), el('td', '', p.dept), el('td', '', p.seat || 'Chưa xếp'), el('td', p.at ? 'y' : 'mut', p.at ? `Có mặt ${hhmm(p.at)}` : 'Chưa đến'), a); return r;
+  }));
+}
+async function act(p, b) { const r = await api('/api/person', { id: p.id, code: p.code, ...b }); if (r.error) msg(r.error, true); else msg(r.swapped ? `Đã đổi chỗ với ${r.swapped}. Thẻ đã in của hai người ghi ghế cũ.` : ''); }
+async function load() {
+  const r = await api('/api/admin'); if (!r.people) return; const first = !D; D = r; const s = D.settings;
+  $('#company').textContent = s.company; $('#title').textContent = s.title; $('#pin').textContent = s.pin; $('#sample').hidden = !s.sample;
+  $('#os').textContent = s.open ? 'Điểm danh đang mở' : 'Điểm danh đang đóng'; $('#od').textContent = s.open ? 'Quét và xác nhận mã QR sẽ được ghi nhận.' : 'CBNV quét mã chỉ xem được vị trí ngồi.'; $('#open').textContent = s.open ? 'Đóng điểm danh' : 'Mở điểm danh';
+  const lost = s.host && !D.ips.includes(s.host) && /^[\d.]+$/.test(s.host); $('#ipw').hidden = !lost;
+  if (lost) $('#ipw').textContent = `Địa chỉ ${s.host} trong mã QR không còn là địa chỉ của máy này (hiện tại: ${D.ips.join(', ') || 'chưa có mạng'}). CBNV tự quét sẽ không mở được trang. Đặt lại IP tĩnh hoặc in lại thẻ. Bàn lễ tân vẫn quét được.`;
+  if (first || !$('#set').contains(document.activeElement)) { const f = $('#set'); f.company.value = s.company; f.title.value = s.title; f.host.replaceChildren(new Option(`Tự động (${D.ips[0] || 'chưa có mạng'})`, '')); for (const h of new Set([...D.ips, s.host].filter(Boolean))) f.host.append(new Option(h, h)); f.host.value = s.host; }
+  stats(); table();
+}
+$('#q').oninput = $('#flt').onchange = table;
+$('#open').onclick = () => api('/api/settings', { open: !D.settings.open });
+$('#set').onsubmit = async e => { e.preventDefault(); const f = e.target, r = await api('/api/settings', { company: f.company.value, title: f.title.value, host: f.host.value }); msg(r.error || 'Đã lưu thông tin.', r.error); };
+$('#imp').onclick = () => $('#file').click();
+$('#file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!confirm(`Nạp "${f.name}" sẽ thay danh sách và sơ đồ hiện tại. Người có Mã NV không đổi vẫn giữ mã QR và kết quả điểm danh. Tiếp tục?`)) return;
+  msg('Đang nạp…'); const r = await api('/api/import', f);
+  if (r.errors) return msg('Chưa nạp được, dữ liệu cũ vẫn giữ nguyên. Sửa các lỗi sau trong file:', true, r.errors);
+  if (r.error) return msg(r.error, true);
+  msg(`Đã nạp ${r.people} CBNV và ${r.seats} ghế.` + (r.auto ? ` Tự xếp ghế cho ${r.auto} người.` : '') + (r.unseated ? ` Còn ${r.unseated} người chưa có ghế vì sơ đồ thiếu chỗ.` : ''), r.unseated);
+};
+$('#png').onclick = async e => { e.target.disabled = true; msg('Đang tạo ảnh…'); const r = await api('/api/qr-png', {}); e.target.disabled = false; msg(r.error || `Đã lưu ${r.count} ảnh vào thư mục: ${r.dir}`, r.error); };
+$('#reset').onclick = async () => { if (confirm('Xóa toàn bộ kết quả điểm danh? Bản sao lưu được giữ trong thư mục data.')) { const r = await api('/api/reset', {}); msg(r.error || 'Đã xóa kết quả điểm danh.', r.error); } };
+needAdmin().then(async () => { await load(); const es = new EventSource('/api/events'); es.addEventListener('state', load); es.addEventListener('checkin', e => { const d = JSON.parse(e.data); if (D.people[d.id]) { D.people[d.id].at = d.at; stats(); table(); } }); });
+</script></body></html>

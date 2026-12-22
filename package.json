@@ -1,0 +1,14 @@
+{
+  "name": "diem-danh-qr",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Diem danh hoi nghi bang ma QR, chay noi bo",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "qrcode": "^1.5.4"
+  }
+}
