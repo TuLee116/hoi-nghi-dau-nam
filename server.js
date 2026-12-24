@@ -204,7 +204,7 @@ async function api(req, res, url) {
     if (!u) return json(res, 400, { error: 'Chỉ tài khoản riêng mới đổi mật khẩu tại đây.' });
     if (!me.must && !(await acc.check(u, b.cu))) { await new Promise(r => setTimeout(r, 500)); return json(res, 400, { error: 'Mật khẩu hiện tại không đúng.' }); }
     if (moi.length < 8 || moi.length > 200) return json(res, 400, { error: 'Mật khẩu mới cần ít nhất 8 ký tự.' });
-    if (moi.toLowerCase() === u.email || await acc.check(u, moi)) return json(res, 400, { error: 'Mật khẩu mới phải khác mật khẩu cũ và khác email.' });
+    if (moi.toLowerCase() === u.email || moi === db.settings.defPw || await acc.check(u, moi)) return json(res, 400, { error: 'Mật khẩu mới phải khác mật khẩu cũ, mật khẩu mặc định và email.' });
     await acc.setPassword(u, moi, false); acc.note(me, 'Đổi mật khẩu của mình'); store.save();
     openSession(res, 'user', u.email, u);
     return json(res, 200, { ok: true });
@@ -263,9 +263,9 @@ async function api(req, res, url) {
 
   if (p === '/api/admin') return json(res, 200, { me: { ...me, top }, rev: db.rev, layout: db.layout, host: host(), ips: ips(), port: PORT, base: base(), link: can(me, 'diemdanh') ? staffLink('') : '', https: HTTPS, mail: store.mailTail(), online: HOSTED, logo: logoTag(),
     volatile: HOSTED && !store.usesPg && !process.env.RAILWAY_VOLUME_MOUNT_PATH && !process.env.DATA_DIR,
-    settings: { ...db.settings, secret: undefined, logo: undefined, users: undefined, acts: undefined, staffCode: top ? db.settings.staffCode : undefined, adminCode: HOSTED || !top ? undefined : adminCode() },
+    settings: { ...db.settings, secret: undefined, logo: undefined, users: undefined, acts: undefined, defPw: undefined, staffCode: top ? db.settings.staffCode : undefined, adminCode: HOSTED || !top ? undefined : adminCode() },
     seats: db.layout.items.filter(i => i.seat).length, people: db.people.map((x, id) => (top ? { id, ...x } : full(x))) });
-  if (p === '/api/tai-khoan' && !post) return json(res, 200, { jobs: acc.JOBS, users: acc.list().map(acc.view), acts: (db.settings.acts || []).slice(0, 100), url: base() });
+  if (p === '/api/tai-khoan' && !post) return json(res, 200, { jobs: acc.JOBS, users: acc.list().map(acc.view), defPw: db.settings.defPw || '', acts: (db.settings.acts || []).slice(0, 100), url: base() });
   if (p === '/api/saoluu.json') { const all = await store.exportAll(); res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="data.json"' }); return res.end(all); }
   if (p === '/api/qr.zip') {
     const z = new JSZip(), safe = s => String(s).replace(/[<>:"/\\|?*\x00-\x1f]/g, '-');
@@ -295,6 +295,15 @@ async function api(req, res, url) {
 
   if (p === '/api/tai-khoan') {
     const b = await jbody(req), u = acc.find(b.old || b.email), bye = x => { for (const c of clients) if (c.email === x) c.end(); };
+    // Mật khẩu mặc định: dùng cho tài khoản mới, cấp lại, và những người chưa tự đặt mật khẩu. Để trống thì tạo ngẫu nhiên.
+    if (b.action === 'mac-dinh') {
+      const pw = String(b.password || '').trim();
+      if (pw && (pw.length < 8 || pw.length > 100)) return json(res, 400, { error: 'Mật khẩu mặc định cần ít nhất 8 ký tự.' });
+      const L = pw ? acc.list().filter(x => x.must) : []; for (const x of L) { await acc.setPassword(x, pw, true); wrong.delete(x.email); }
+      if (pw) db.settings.defPw = pw; else delete db.settings.defPw;
+      acc.note(me, pw ? 'Đổi mật khẩu mặc định' : 'Bỏ mật khẩu mặc định'); store.save();
+      return json(res, 200, { ok: true, changed: L.length });
+    }
     if (b.action === 'luu') {
       const v = acc.clean(b); if (v.error) return json(res, 400, v);
       if (b.old && !u) return json(res, 409, { error: 'Tài khoản vừa bị xóa ở nơi khác. Hãy tải lại trang.' });
@@ -302,7 +311,7 @@ async function api(req, res, url) {
       if (u && u.email === me.email && !v.jobs.includes('quantri')) return json(res, 400, { error: 'Không tự bỏ quyền quản trị của chính mình.' });
       const work = v.jobs.map(j => acc.JOBS[j]).join(', ');
       if (u) { const was = u.email; Object.assign(u, v); if (was !== u.email || !v.jobs.length) bye(was); acc.note(me, `Sửa tài khoản ${u.name}: ${work}`); store.save(); return json(res, 200, { ok: true }); }
-      const pw = store.newCode(10), n = { ...v, created: Date.now() };
+      const pw = db.settings.defPw || store.newCode(10), n = { ...v, created: Date.now() };
       await acc.setPassword(n, pw, true);
       if (acc.find(v.email)) return json(res, 409, { error: 'Email này đã có tài khoản.' });
       acc.list().push(n); acc.note(me, `Tạo tài khoản ${n.name}: ${work}`); store.save();
@@ -311,7 +320,7 @@ async function api(req, res, url) {
     if (!u) return json(res, 409, { error: 'Không còn tài khoản này. Hãy tải lại trang.' });
     if (u.email === me.email) return json(res, 400, { error: 'Không làm việc này với tài khoản đang dùng.' });
     if (b.action === 'cap-lai') {
-      const pw = store.newCode(10); await acc.setPassword(u, pw, true); wrong.delete(u.email); bye(u.email);
+      const pw = db.settings.defPw || store.newCode(10); await acc.setPassword(u, pw, true); wrong.delete(u.email); bye(u.email);
       acc.note(me, `Cấp lại mật khẩu cho ${u.name}`); store.save();
       return json(res, 200, { ok: true, password: pw, user: acc.view(u) });
     }

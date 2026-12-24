@@ -16,7 +16,9 @@ MÀN HÌNH QR Ở SẢNH
 TÀI KHOẢN VÀ PHÂN VIỆC (cho HCNS và người hỗ trợ)
 1. Đăng nhập bằng mã quản trị, bấm "Tài khoản" ở menu trái, bấm "Thêm tài khoản".
 2. Nhập họ tên, email, chọn nhanh vai trò hoặc tích từng phần việc, ghi lời nhắn việc cần làm nếu muốn.
-3. Hệ thống hiện mật khẩu tạm MỘT LẦN. Bấm "Chép thông tin đăng nhập" và gửi riêng cho người đó.
+   Muốn mọi tài khoản dùng chung một mật khẩu ban đầu: nhập ở mục "Mật khẩu mặc định" cùng trang. Ai chưa đổi mật khẩu
+   thì người khác biết email cũng vào được, nên nhắc mọi người đăng nhập và đổi ngay.
+3. Hệ thống hiện mật khẩu tạm. Bấm "Chép thông tin đăng nhập" và gửi riêng cho người đó.
    Lần đầu đăng nhập, người dùng phải tự đặt mật khẩu mới. Quên mật khẩu: bấm "Cấp lại mật khẩu".
 4. Mỗi người chỉ thấy phần việc được giao. Đổi phần việc hoặc khóa tài khoản có hiệu lực ngay.
 5. "Nhật ký thao tác" ghi ai đã nạp danh sách, đổi ghế, mở điểm danh, hủy điểm danh và lúc nào.

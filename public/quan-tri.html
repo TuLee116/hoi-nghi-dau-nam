@@ -73,11 +73,13 @@ dialog{width:min(760px,94vw);max-height:92vh;overflow-y:auto;border:0;border-rad
 <div class="tb"><table><thead><tr><th>Email<th>Họ tên<th>Phòng ban<th>Ghế<th>Trạng thái<th></tr></thead><tbody id="tb"></tbody></table></div></div></section></div>
 <div id="vTk" class="stack" hidden><div class="hero sm"><div><h1>Tài khoản và phân việc</h1><p>Mỗi người một tài khoản riêng, chỉ thấy và làm được phần việc được giao.</p></div><button class="gold" id="add">Thêm tài khoản</button></div>
 <section class="p"><h2>Người làm việc</h2><p class="mut" id="tke"></p><div class="tb"><table class="tk"><thead><tr><th>Họ tên<th>Phần việc<th>Trạng thái<th></tr></thead><tbody id="tkb"></tbody></table></div></section>
+<form class="p" id="dfp" autocomplete="off"><h2>Mật khẩu mặc định</h2><p class="mut">Dùng cho tài khoản mới, khi cấp lại mật khẩu, và cho những người chưa tự đặt mật khẩu. Lần đầu đăng nhập vẫn phải đổi. Để trống thì mỗi người một mật khẩu ngẫu nhiên.</p>
+<div class="lt"><input name="pw" aria-label="Mật khẩu mặc định" placeholder="Đang tạo ngẫu nhiên cho từng người" maxlength="100" autocapitalize="off" spellcheck="false"><button class="main">Lưu mật khẩu mặc định</button></div></form>
 <section class="p"><h2>Nhật ký thao tác</h2><p class="mut">100 thao tác gần nhất. Lượt điểm danh nằm trong báo cáo Excel.</p><div class="tb"><table><thead><tr><th>Thời gian<th>Người làm<th>Việc đã làm</tr></thead><tbody id="acts"></tbody></table></div></section></div>
 <dialog id="dlg" aria-labelledby="dt"><form id="fm" autocomplete="off"><h2 id="dt"></h2><label>Họ tên<input name="name" maxlength="60" required></label><label>Email đăng nhập<input name="email" type="text" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="120" required></label>
 <label>Chọn nhanh theo vai trò<select id="pre"><option value="">Tự chọn</option><option value="danhsach sodo">HCNS: danh sách và sơ đồ</option><option value="baocao thongtin">HCNS: in thẻ, báo cáo, thông tin</option><option value="diemdanh quet">Điều hành ngày hội nghị</option><option value="quet">Lễ tân</option></select></label>
 <div class="jobs" id="jobs" role="group" aria-label="Phần việc được giao"></div><label>Lời nhắn việc cần làm (không bắt buộc)<input name="note" maxlength="300" placeholder="Ví dụ: Rà email khối văn phòng trước thứ Sáu"></label><p class="err" id="fe" role="alert"></p><div class="ends"><button type="button" id="fx">Đóng</button><button class="main">Lưu tài khoản</button></div></form>
-<div id="pwd" hidden><h2 id="pt"></h2><p>Gửi riêng cho người dùng. Mật khẩu tạm <b>chỉ hiện một lần</b>, lần đầu đăng nhập phải đặt mật khẩu mới.</p><div class="pwbox"><span id="pe"></span><strong id="pp"></strong></div><div class="ends"><button type="button" id="pc">Chép thông tin đăng nhập</button><button type="button" class="main" id="px">Xong</button></div></div></dialog>
+<div id="pwd" hidden><h2 id="pt"></h2><p id="pn"></p><div class="pwbox"><span id="pe"></span><strong id="pp"></strong></div><div class="ends"><button type="button" id="pc">Chép thông tin đăng nhập</button><button type="button" class="main" id="px">Xong</button></div></div></dialog>
 </div><script src="/common.js"></script><script>
 let D, lat;
 const may = (...j) => D.me.top || j.some(x => D.me.jobs.includes(x));
@@ -168,7 +170,7 @@ const HELP = { danhsach: 'Nạp file Excel, đổi ghế cho từng người', s
 let T, cur = null;
 const when = t => new Date(t).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
 async function accounts() {
-  const r = await api('/api/tai-khoan'); if (!r.users) return msg(r.error, true); T = r;
+  const r = await api('/api/tai-khoan'); if (!r.users) return msg(r.error, true); T = r; if (document.activeElement !== $('#dfp').pw) $('#dfp').pw.value = T.defPw;
   $('#tke').textContent = T.users.length ? '' : 'Chưa có tài khoản nào. Bấm "Thêm tài khoản" để giao việc cho HCNS.'; $('#tke').hidden = !!T.users.length; $('.tk').parentElement.hidden = !T.users.length;
   $('#tkb').replaceChildren(...T.users.map(u => {
     const r = el('tr'), n = el('td', '', u.name), j = el('td'), jb = el('div', 'jb'), s = el('td', u.locked ? 'lock' : u.must ? 'wait' : 'y', u.locked ? 'Đang khóa' : u.must ? 'Chưa đặt mật khẩu' : 'Đang dùng'), a = el('td'), b = el('div', 'b');
@@ -194,9 +196,14 @@ function edit(u) {
 }
 function showPw(r) {
   $('#fm').hidden = true; $('#pwd').hidden = false; $('#pt').textContent = `Mật khẩu tạm của ${r.user.name}`; $('#pe').textContent = r.user.email; $('#pp').textContent = r.password;
+  $('#pn').textContent = r.password === T.defPw ? 'Đây là mật khẩu mặc định. Nhắc người dùng đăng nhập và đổi mật khẩu ngay.' : 'Gửi riêng cho người dùng. Mật khẩu này chỉ hiện một lần, lần đầu đăng nhập phải đặt mật khẩu mới.';
   $('#pc').onclick = async () => { const t = `Tài khoản hệ thống điểm danh hội nghị\nMở: ${T.url}/#tk=${encodeURIComponent(r.user.email)}\nEmail: ${r.user.email}\nMật khẩu tạm: ${r.password}\nLần đầu đăng nhập cần đặt mật khẩu mới.`; try { await navigator.clipboard.writeText(t); $('#pc').textContent = 'Đã chép'; } catch { prompt('Chép thông tin này:', t); } };
   $('#pc').textContent = 'Chép thông tin đăng nhập'; if (!$('#dlg').open) $('#dlg').showModal();
 }
+$('#dfp').onsubmit = async e => {
+  e.preventDefault(); const v = e.target.pw.value.trim(), r = await api('/api/tai-khoan', { action: 'mac-dinh', password: v }); if (r.error) return msg(r.error, true);
+  e.target.pw.blur(); await accounts(); msg(v ? `Đã lưu mật khẩu mặc định.${r.changed ? ` Áp dụng cho ${r.changed} tài khoản chưa đổi mật khẩu.` : ''}` : 'Đã bỏ mật khẩu mặc định. Tài khoản mới sẽ có mật khẩu ngẫu nhiên.'); scrollTo(0, 0);
+};
 $('#add').onclick = () => edit(null); $('#fx').onclick = $('#px').onclick = () => $('#dlg').close(); $('#dlg').onclose = () => { $('#pp').textContent = ''; };
 $('#pre').onchange = e => { if (e.target.value) document.querySelectorAll('#jobs input').forEach(i => { i.checked = e.target.value.split(' ').includes(i.value); }); };
 $('#fm').onsubmit = async e => {
