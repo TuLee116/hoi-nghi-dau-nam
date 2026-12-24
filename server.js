@@ -132,7 +132,9 @@ const card = p => ({ code: p.code, name: p.name, dept: p.dept, role: p.role, sea
 
 // ---------- http ----------
 // Nén dữ liệu lớn: sơ đồ hơn 1.000 ghế gửi tới từng điện thoại qua mạng 4G đông người.
-const json = (res, code, data) => {
+const json = async (res, code, data) => {
+  // Chỉ báo thành công khi dữ liệu đã được ghi chắc chắn.
+  if (res.post && code < 400) try { await store.flush(); } catch { code = 503; data = { error: 'Chưa lưu được dữ liệu. Vui lòng chờ vài giây rồi thử lại.' }; }
   const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, txt = JSON.stringify(data);
   if (txt.length < 2000 || !res.gz) { res.writeHead(code, h); return res.end(txt); }
   zlib.gzip(txt, { level: 4 }, (e, z) => { res.writeHead(code, e ? h : { ...h, 'Content-Encoding': 'gzip' }); res.end(e ? txt : z); });
@@ -148,7 +150,7 @@ function body(req, max = 15e6) {
 const jbody = async req => { try { return JSON.parse((await body(req, 1e5)).toString() || '{}'); } catch { return {}; } };
 
 async function api(req, res, url) {
-  const p = url.pathname, db = store.db, post = req.method === 'POST';
+  const p = url.pathname, db = store.db, post = res.post = req.method === 'POST';
   if (post && req.headers['x-app'] !== '1') return json(res, 403, { error: 'Yêu cầu không hợp lệ.' });
 
   if (p === '/api/d' || p.startsWith('/api/d/')) return selfApi(req, res, p, post);
@@ -217,10 +219,10 @@ async function api(req, res, url) {
   if (me.role !== 'admin') return json(res, 403, { error: 'Trang này cần mã quản trị.', login: true });
 
   if (p === '/api/admin') return json(res, 200, { rev: db.rev, layout: db.layout, host: host(), ips: ips(), port: PORT, base: base(), link: staffLink(''), https: HTTPS, online: HOSTED,
-    volatile: HOSTED && !process.env.RAILWAY_VOLUME_MOUNT_PATH && !process.env.DATA_DIR,
+    volatile: HOSTED && !store.usesPg && !process.env.RAILWAY_VOLUME_MOUNT_PATH && !process.env.DATA_DIR,
     settings: { ...db.settings, secret: undefined, adminCode: HOSTED ? undefined : adminCode() },
     seats: db.layout.items.filter(i => i.seat).length, people: db.people.map((x, id) => ({ id, ...x })) });
-  if (p === '/api/saoluu.json') { res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="data.json"' }); return res.end(JSON.stringify(db)); }
+  if (p === '/api/saoluu.json') { const all = await store.exportAll(); res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="data.json"' }); return res.end(all); }
   if (p === '/api/qr.zip') {
     const z = new JSZip(), safe = s => String(s).replace(/[<>:"/\\|?*\x00-\x1f]/g, '-');
     for (const x of db.people) z.file(safe(`${x.seat || 'CHUA XEP'} - ${x.name} - ${x.email}`) + '.png', await QRCode.toBuffer(urlOf(x), { width: 600, margin: 3 }));
@@ -240,10 +242,10 @@ async function api(req, res, url) {
     return qrSvg(res, who);
   }
   if (p === '/api/nen' && !post) {
-    const f = url.searchParams.get('f') || '', full = path.join(store.dir, f);
-    if (!/^nen-\d+\.jpg$/.test(f) || !fs.existsSync(full)) return json(res, 404, { error: 'Không tìm thấy ảnh nền.' });
+    const img = await store.readImage(url.searchParams.get('f'));
+    if (!img) return json(res, 404, { error: 'Không tìm thấy ảnh nền.' });
     res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400' });
-    return res.end(fs.readFileSync(full));
+    return res.end(img);
   }
   if (!post) return json(res, 404, { error: 'Không tìm thấy.' });
 
@@ -254,11 +256,18 @@ async function api(req, res, url) {
     db.settings.sample = false; store.save(); refresh();
     return json(res, 200, r);
   }
+  if (p === '/api/khoi-phuc') {
+    let d; try { d = JSON.parse((await body(req, 30e6)).toString()); } catch (e) { if (e.status) throw e; }
+    const r = await store.restore(d);
+    if (r.error) return json(res, 400, r);
+    tries.clear(); refresh();
+    return json(res, 200, r);
+  }
   if (p === '/api/nen') {
     const img = await body(req);
     if (img[0] !== 0xff || img[1] !== 0xd8) return json(res, 400, { error: 'Ảnh nền không hợp lệ.' });
     const f = `nen-${Date.now()}.jpg`;
-    fs.writeFileSync(path.join(store.dir, f), img);
+    await store.saveImage(f, img);
     return json(res, 200, { file: f });
   }
   if (p === '/api/layout') {
@@ -343,13 +352,26 @@ server.on('error', e => {
   process.exit(1);
 });
 
+// Bản mới đã tiếp quản cơ sở dữ liệu (đang cập nhật): bản này dừng để màn hình và điện thoại nối sang bản mới.
+let leaving = false;
+async function leave(why) {
+  if (leaving) return; leaving = true;
+  console.log(why); server.close(); setTimeout(() => process.exit(0), 3000).unref();
+  await store.close();
+  for (const c of clients) c.end();
+  setTimeout(() => process.exit(0), 300);
+}
+process.on('SIGTERM', () => leave('Đang dừng theo yêu cầu, đã ghi xong dữ liệu.'));
+
 (async () => {
   if (HOSTED && String(process.env.ADMIN_PASSWORD || '').length < 10) {
     console.error('\n  Chưa đặt biến ADMIN_PASSWORD (tối thiểu 10 ký tự) nên hệ thống không khởi động.\n');
     process.exit(1);
   }
+  try { await store.init(() => leave('Một bản mới hơn đã tiếp quản, bản này dừng.')); }
+  catch (e) { console.error('\n  Không kết nối được Postgres. Kiểm tra biến DATABASE_URL.\n ', e.message || e.code); process.exit(1); }
   if (!store.db.layout) store.importData(await xl.readWorkbook(await xl.sampleWorkbook()));
-  store.save();
+  store.save(); await store.flush();
   server.listen(PORT, '0.0.0.0', () => {
     if (HOSTED) return console.log(`Hệ thống đang chạy tại ${base()}`);
     const L = base();

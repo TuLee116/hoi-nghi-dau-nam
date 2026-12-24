@@ -17,11 +17,14 @@ Xem `HUONG DAN.txt` để biết cách dùng trong ngày hội nghị.
 | Mục | Giá trị |
 |---|---|
 | Biến `ADMIN_PASSWORD` | Bắt buộc, tối thiểu 10 ký tự |
-| Volume | Mount path `/data` |
+| Postgres | Thêm PostgreSQL vào cùng project |
+| Biến `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
 | Networking | Generate Domain, sau đó deploy lại |
 | Số bản chạy | 1 replica |
 
 Dùng tên miền riêng khác thì đặt thêm biến `PUBLIC_URL`, ví dụ `https://diemdanh.example.com`.
+
+Có `DATABASE_URL` thì dữ liệu lưu trong Postgres, mỗi lượt điểm danh được ghi xong mới báo thành công. Không có thì lưu vào `data/data.json`, dùng cho laptop không có internet.
 
 ## Dữ liệu riêng
 

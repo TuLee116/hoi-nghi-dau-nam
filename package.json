@@ -4,13 +4,16 @@
   "private": true,
   "description": "Diem danh hoi nghi bang ma QR, chay noi bo",
   "main": "server.js",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
     "exceljs": "^4.4.0",
     "jszip": "^3.10.2",
+    "pg": "^8.23.1",
     "qrcode": "^1.5.4"
   }
 }

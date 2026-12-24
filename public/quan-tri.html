@@ -17,12 +17,12 @@ nav{display:flex;gap:8px;flex-wrap:wrap}
 </style></head><body><div class="w">
 <div class="top"><div><p class="mut" id="company"></p><h1 id="title"></h1></div><nav><a class="btn" href="/thiet-ke">Thiết kế sơ đồ</a><a class="btn" href="/man-hinh" target="_blank">Màn chiếu sơ đồ</a><a class="btn" href="/ma-qr" target="_blank">Mã QR ở sảnh</a><a class="btn" href="/quet" target="_blank">Quét điểm danh</a><a class="btn" href="/the" target="_blank">In thẻ QR</a></nav></div>
 <p class="note" id="sample" hidden>Đang dùng dữ liệu mẫu. Tải file mẫu, thay bằng danh sách và sơ đồ thật rồi nạp lại.</p>
-<p class="note bad" id="ipw" hidden></p><p class="note bad" id="vol" hidden>Chưa gắn Volume trên Railway: dữ liệu sẽ mất khi cập nhật hoặc khởi động lại. Gắn Volume trước khi nạp danh sách thật.</p><div id="msg" role="status"></div>
+<p class="note bad" id="ipw" hidden></p><p class="note bad" id="vol" hidden>Chưa nối Postgres trên Railway: dữ liệu sẽ mất khi cập nhật hoặc khởi động lại. Thêm biến DATABASE_URL trước khi nạp danh sách thật.</p><div id="msg" role="status"></div>
 <div class="gate"><div><p class="big" id="n"></p><p class="mut" id="n2"></p></div><div><b id="os"></b><p class="mut" id="od"></p></div><button class="main" id="open"></button></div>
 <div class="g"><section class="p"><h2>Danh sách và sơ đồ</h2><p class="mut">Một file Excel gồm sheet DanhSach và sheet SoDo.</p>
 <label class="ck"><input type="checkbox" id="keep"> Giữ sơ đồ hiện tại, chỉ cập nhật danh sách</label>
 <div class="b"><a class="btn" href="/api/mau.xlsx">Tải file mẫu</a><button class="main" id="imp">Nạp file Excel</button><input type="file" id="file" accept=".xlsx" hidden></div>
-<h2 style="margin-top:8px">Mã QR và báo cáo</h2><div class="b"><a class="btn" href="/api/qr.zip">Tải ảnh QR từng người</a><a class="btn" href="/api/baocao.xlsx">Xuất báo cáo Excel</a><button class="bad" id="reset">Xóa kết quả điểm danh</button><a class="btn" href="/api/saoluu.json">Tải bản sao lưu</a></div>
+<h2 style="margin-top:8px">Mã QR và báo cáo</h2><div class="b"><a class="btn" href="/api/qr.zip">Tải ảnh QR từng người</a><a class="btn" href="/api/baocao.xlsx">Xuất báo cáo Excel</a><button class="bad" id="reset">Xóa kết quả điểm danh</button><a class="btn" href="/api/saoluu.json">Tải bản sao lưu</a><button id="kp">Khôi phục từ bản sao lưu</button><input type="file" id="kpf" accept=".json" hidden></div>
 <h2 style="margin-top:8px">Người được phân công quét</h2><p class="mut">Lễ tân dùng điện thoại quét mã dưới đây một lần là vào thẳng trang quét. Chỉ đưa cho người được phân công.</p>
 <label>Tên người quét (không bắt buộc)<input id="ten" maxlength="60" autocomplete="off"></label>
 <div class="lnk"><img id="lqr" alt="Mã mở trang quét cho lễ tân"><div class="b"><button id="cp">Chép link cho lễ tân</button><button id="nsc">Hủy link cũ, tạo link mới</button></div></div></section>
@@ -82,11 +82,20 @@ $('#file').onchange = async e => {
   if (r.error) return msg(r.error, true);
   msg(`Đã nạp ${r.people} CBNV và ${r.seats} ghế.` + (r.removed ? ` ${r.added} người mới, ${r.removed} người cũ không còn trong danh sách.` : '') + (r.auto ? ` Tự xếp ghế cho ${r.auto} người.` : '') + (r.unseated ? ` Còn ${r.unseated} người chưa có ghế vì sơ đồ thiếu chỗ.` : ''), r.unseated);
 };
+$('#kp').onclick = () => $('#kpf').click();
+$('#kpf').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!confirm(`Khôi phục từ "${f.name}" sẽ thay toàn bộ danh sách, sơ đồ và kết quả điểm danh hiện tại (${D.people.filter(p => p.at).length} người đã có mặt). Tiếp tục?`)) return;
+  msg('Đang khôi phục…'); const r = await api('/api/khoi-phuc', f);
+  if (r.error) return msg(r.error, true);
+  // Phiên đăng nhập đi theo bản sao lưu nên có thể phải đăng nhập lại.
+  alert(`Đã khôi phục ${r.people} CBNV, ${r.present} người đã có mặt.`); location.reload();
+};
 const linkUrl = () => D.link + ($('#ten').value.trim() ? '&ten=' + encodeURIComponent($('#ten').value.trim()) : '');
 function link() { const u = '/api/link.svg?ten=' + encodeURIComponent($('#ten').value.trim()) + '&v=' + D.settings.staffCode.length + D.link.slice(-3); if ($('#lqr').getAttribute('src') !== u) $('#lqr').src = u; }
 let lt; $('#ten').oninput = () => { clearTimeout(lt); lt = setTimeout(link, 300); };
 $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(linkUrl()); msg('Đã chép link. Gửi riêng cho người được phân công.'); } catch { prompt('Chép link này:', linkUrl()); } };
 $('#nsc').onclick = async () => { if (!confirm('Hủy link cũ? Mọi điện thoại đang quét sẽ phải mở link mới.')) return; const r = await api('/api/new-staff-code', {}); await load(); msg(r.error || 'Đã tạo link mới. Link cũ không dùng được nữa.', r.error); };
-$('#reset').onclick = async () => { if (confirm('Xóa toàn bộ kết quả điểm danh? Bản sao lưu được giữ trong thư mục data.')) { const r = await api('/api/reset', {}); msg(r.error || 'Đã xóa kết quả điểm danh.', r.error); } };
+$('#reset').onclick = async () => { if (confirm('Xóa toàn bộ kết quả điểm danh? Hệ thống tự giữ một bản sao lưu trước khi xóa.')) { const r = await api('/api/reset', {}); msg(r.error || 'Đã xóa kết quả điểm danh.', r.error); } };
 needAdmin().then(async () => { await load(); const es = new EventSource('/api/events'); es.addEventListener('state', load); es.addEventListener('checkin', e => { const d = JSON.parse(e.data); if (D.people[d.id]) { D.people[d.id].at = d.at; later(); } }); });
 </script></body></html>

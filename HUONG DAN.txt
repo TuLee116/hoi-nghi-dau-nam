@@ -69,7 +69,9 @@ CHẠY TRÊN RAILWAY (không cần mang máy chủ tới hội trường)
 1. Tạo tài khoản tại railway.com, tạo project mới từ repo GitHub hoi-nghi-dau-nam.
 2. Mục Variables của dịch vụ: thêm ADMIN_PASSWORD, tự đặt mật khẩu dài từ 10 ký tự.
    Chưa có biến này thì hệ thống không khởi động.
-3. Gắn một Volume vào dịch vụ, mount path: /data. Không có Volume thì dữ liệu mất mỗi lần cập nhật.
+3. Thêm Postgres vào cùng project (Create, Database, PostgreSQL). Trong mục Variables của dịch vụ hoi-nghi-dau-nam,
+   thêm biến DATABASE_URL với giá trị ${{Postgres.DATABASE_URL}}. Dữ liệu nằm trong Postgres nên không mất khi cập nhật.
+   Dịch vụ hoi-nghi-dau-nam không cần Volume. Không xóa Postgres và postgres-volume.
 4. Mục Settings, phần Networking: tạo tên miền (Generate Domain), rồi deploy lại.
 5. Mở tên miền đó, đăng nhập bằng ADMIN_PASSWORD, nạp danh sách, thiết kế sơ đồ, rồi mới in thẻ (nếu dùng).
    Đổi tên miền sau khi in: quét điểm danh vẫn được, nhưng CBNV không mở được trang xem ghế.
@@ -77,6 +79,10 @@ CHẠY TRÊN RAILWAY (không cần mang máy chủ tới hội trường)
    ngắt một lúc khi khởi động lại.
 
 DỰ PHÒNG KHI MẤT INTERNET
-- Trước giờ hội nghị, bấm "Tải bản sao lưu" được file data.json. Trên laptop dự phòng đã cài
-  hệ thống, đặt file này vào thư mục data rồi chạy "CHAY HE THONG.bat". Mã QR đã in vẫn quét được.
-- File data.json chứa danh sách CBNV và mã đăng nhập, không gửi cho người khác.
+- Trước giờ hội nghị, bấm "Tải bản sao lưu" được file data.json (gồm danh sách, sơ đồ, ảnh nền, kết quả).
+- Trên laptop dự phòng đã cài hệ thống: chạy "CHAY HE THONG.bat", bấm "Khôi phục từ bản sao lưu" và chọn file đó.
+  Laptop lưu bằng file, không cần internet hay Postgres. Thẻ QR đã in vẫn quét được; CBNV tự điểm danh thì
+  phải nối cùng wifi với laptop và quét mã trên màn hình do laptop chiếu.
+- Có internet trở lại: tải bản sao lưu trên laptop rồi khôi phục lên Railway. Khôi phục sẽ THAY toàn bộ dữ liệu
+  đang có, không gộp hai bên, nên chỉ điểm danh ở một nơi tại một thời điểm.
+- File sao lưu chứa danh sách CBNV và mã đăng nhập, không gửi cho người khác.
