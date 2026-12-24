@@ -31,6 +31,7 @@ h2{font-size:18px;line-height:1.3}.p>h2,.lh{display:flex;align-items:center;gap:
 @media(min-width:861px) and (max-height:900px){#side{padding-top:14px}.brand{gap:10px;padding-bottom:12px}.brand .logo{height:60px;padding:7px 12px}#side a{min-height:38px;padding-block:2px}#side svg{width:30px;height:30px;padding:6.5px;border-radius:9px}#side h3{margin:9px 10px 3px}.mc{padding:9px 11px}.mc div{margin-top:6px}}
 .ck{display:flex;gap:10px;align-items:center}.ck input{width:20px;min-height:20px;margin:0}
 .lnk{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.lnk .b{flex:1 1 200px}.lnk img{width:150px;height:150px;border:2px solid var(--champ);border-radius:12px;padding:4px;flex:none}
+#hpv{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:16/9;background:#07142c}#hpv img{width:100%;height:100%;object-fit:cover;display:block}#hpv i{position:absolute;inset:0;background:#050e20}#hd{padding:0;min-height:30px}
 .y{color:var(--ok);font-weight:700}#lgp{height:60px;max-width:230px;object-fit:contain;align-self:center}
 .me{margin-top:auto}.me:before{content:"";display:block;height:16px}.mc{display:grid;grid-template-columns:40px minmax(0,1fr);gap:2px 11px;align-items:center;padding:12px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}.mc>i{grid-row:1/3;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:16px;background:var(--gold);color:var(--navy)}
 .mc b{line-height:1.25;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:end}.mc span{font-size:12.5px;color:#a9bfd6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:start}.mc div{grid-column:1/-1;display:flex;gap:6px;margin-top:9px}.mc button{flex:1;min-height:36px;padding:5px 8px;font-size:13px;background:rgba(255,255,255,.08);border-color:transparent;color:#fff}.mc button:hover{background:rgba(255,255,255,.17);color:#fff}
@@ -90,7 +91,10 @@ dialog{width:min(760px,94vw);max-height:92vh;overflow-y:auto;border:0;border-rad
 <div class="lnk"><img id="lqr" alt="Mã mở trang quét cho lễ tân"><div class="b"><button id="cp">Chép link cho lễ tân</button><button id="nsc" data-top>Hủy link cũ, tạo link mới</button></div></div></section></div></div></div>
 <div id="vTt" class="stack" hidden><div class="hero sm"><div><h1>Thông tin và logo</h1><p>Hiện ở đầu các trang, trên màn chiếu và thẻ QR.</p></div></div>
 <div class="g"><div class="col"><form id="set" class="p" data-p="thongtin"><h2>Thông tin hội nghị</h2><label>Đơn vị<input name="company"></label><label>Tên hội nghị<input name="title"></label><label>Đuôi email công ty<input name="mail" maxlength="100" placeholder="congty.com.vn" autocomplete="off" autocapitalize="off" spellcheck="false"></label><p class="mut">Các ô email tự thêm đuôi này, người dùng chỉ gõ phần trước @.</p><label id="hostL">Địa chỉ máy chủ ghi trong mã QR<select name="host"></select></label><p class="mut" id="hint"></p><div><button class="main">Lưu thông tin</button></div>
-</form></div><div class="col"><section class="p"><h2>Logo</h2><p class="mut">Hiện ở đầu các trang và trên màn chiếu. Nên dùng ảnh PNG nền trong.</p><div class="b"><img id="lgp" alt="Logo hiện tại" hidden><button type="button" id="lga">Chọn logo</button><button type="button" class="bad" id="lgd" hidden>Bỏ logo</button><input type="file" id="lgf" accept="image/*" hidden></div></section></div></div></div>
+</form></div><div class="col"><section class="p"><h2>Logo</h2><p class="mut">Hiện ở đầu các trang và trên màn chiếu. Nên dùng ảnh PNG nền trong.</p><div class="b"><img id="lgp" alt="Logo hiện tại" hidden><button type="button" id="lga">Chọn logo</button><button type="button" class="bad" id="lgd" hidden>Bỏ logo</button><input type="file" id="lgf" accept="image/*" hidden></div></section>
+<section class="p"><h2>Nền màn chiếu</h2><p class="mut">Mặc định là mặt bằng thật theo sơ đồ đã vẽ. Có ảnh chụp hội trường thì tải lên để làm nền phía sau sơ đồ.</p>
+<div id="hpv" hidden><img alt="Ảnh hội trường đang dùng"><i></i></div><label id="hdL" hidden>Độ tối của ảnh<input id="hd" type="range" min="0" max="90" step="5"></label>
+<div class="b"><button type="button" class="main" id="ha">Tải ảnh hội trường</button><button type="button" class="bad" id="hx" hidden>Bỏ ảnh</button><a class="btn" href="/man-hinh" target="_blank">Xem màn chiếu</a><input type="file" id="hf" accept="image/*" hidden></div></section></div></div></div>
 <div id="vBc" class="stack" hidden><div class="hero sm"><div><h1>Báo cáo và sao lưu</h1><p>Xuất kết quả, lấy ảnh QR và giữ an toàn dữ liệu.</p></div></div>
 <div class="g"><div class="col"><section class="p"><h2>Kết quả điểm danh</h2><p class="mut">File Excel gồm tổng hợp theo phòng ban, danh sách có mặt và vắng, các lần báo sai.</p><div class="b"><a class="btn pri" href="/api/baocao.xlsx">Xuất báo cáo Excel</a></div></section>
 <section class="p"><h2>Ảnh QR từng người</h2><p class="mut">File nén chứa ảnh QR của mỗi CBNV, dùng khi muốn gửi riêng qua Zalo.</p><div class="b"><a class="btn" href="/api/qr.zip">Tải ảnh QR từng người</a></div></section></div>
@@ -198,6 +202,7 @@ async function load() {
   if (first || !$('#gps').contains(document.activeElement)) { const f = $('#gps'), g = s.gps || {}; f.on.checked = !!g.on; f.at.value = Number.isFinite(g.lat) ? `${g.lat}, ${g.lng}` : ''; f.r.value = g.r || 300; }
   $('#gn').textContent = D.https ? 'Trong nhà GPS hay lệch, nên để 200 đến 300 m. Ai bị chặn thì qua bàn lễ tân.' : 'Chỉ dùng được khi trang có HTTPS, ví dụ trên Railway.';
   $('#lgp').hidden = $('#lgd').hidden = !D.logo; if (D.logo) $('#lgp').src = '/logo?v=' + D.logo; $('#lga').textContent = D.logo ? 'Đổi logo' : 'Chọn logo';
+  $('#hpv').hidden = $('#hdL').hidden = $('#hx').hidden = !D.hall; $('#ha').textContent = D.hall ? 'Đổi ảnh' : 'Tải ảnh hội trường'; if (D.hall) { const u = '/api/anh-phong?v=' + D.hall.v, i = $('#hpv').firstChild; if (i.getAttribute('src') !== u) i.src = u; if (document.activeElement !== $('#hd')) $('#hd').value = D.hall.dim; $('#hpv').lastChild.style.opacity = D.hall.dim / 100; }
   stats(); table();
 }
 $('#gps').onsubmit = async e => {
@@ -232,6 +237,16 @@ $('#lgf').onchange = async e => {
     if (r.error) msg(r.error, true); else location.reload();
   } catch { msg('Không đọc được ảnh này. Hãy dùng file PNG hoặc JPG.', true); }
 };
+$('#ha').onclick = () => $('#hf').click();
+$('#hf').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; msg('Đang tải ảnh…');
+  try {
+    const m = await createImageBitmap(f), k = Math.min(1, 2560 / Math.max(m.width, m.height)), c = document.createElement('canvas'); c.width = Math.round(m.width * k); c.height = Math.round(m.height * k); c.getContext('2d').drawImage(m, 0, 0, c.width, c.height);
+    const r = await api('/api/anh-phong', await new Promise(q => c.toBlob(q, 'image/jpeg', .84))); msg(r.error || 'Đã đổi nền màn chiếu.', r.error);
+  } catch { msg('Không đọc được ảnh này. Hãy dùng file JPG hoặc PNG.', true); }
+};
+$('#hx').onclick = async () => { const r = await api('/api/anh-phong', new Blob([])); msg(r.error || 'Màn chiếu dùng lại mặt bằng theo sơ đồ.', r.error); };
+$('#hd').oninput = e => { $('#hpv').lastChild.style.opacity = e.target.value / 100; }; $('#hd').onchange = async e => { const r = await api('/api/settings', { dim: +e.target.value }); if (r.error) msg(r.error, true); };
 $('#lgd').onclick = async () => { const r = await api('/api/logo', new Blob([])); if (r.error) msg(r.error, true); else location.reload(); };
 $('#kp').onclick = () => $('#kpf').click();
 $('#kpf').onchange = async e => {

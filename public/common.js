@@ -139,6 +139,7 @@ function wallPath({ p, c, rr = 0 }) {
 }
 function wallSvg(i) {
   const s = svgEl('svg', { viewBox: `0 0 ${i.w} ${i.h}`, preserveAspectRatio: 'none' }), d = wallPath(i);
+  if (i.c) s.append(svgEl('path', { d, class: 'floor' }));
   s.append(svgEl('path', { d, 'stroke-width': i.t }), svgEl('path', { d, 'stroke-width': Math.max(1, i.t * .45), class: 'in' })); return s;
 }
 // Nét kiến trúc lấy từ bản vẽ AutoCAD.
@@ -162,7 +163,7 @@ function fontFit(d, i, w, h, names = true) {
   const cl = (a, x, b) => Math.max(a, Math.min(x, b)) + 'px';
   d.style.setProperty('--fs-code', names ? cl(5, Math.min(w * .2, h * .25), 30) : cl(6, Math.min(w * .3, h * .5, w / Math.max(3, (i.seat || '').length) * 1.35), 24));
   d.style.setProperty('--fs-name', cl(5, Math.min(w * .12, h * .235), 26));
-  d.style.setProperty('--fs-lab', cl(7, Math.min(h * (i.round ? .22 : .5), w / Math.max(4, (i.label || '').length) * 1.35), 34));
+  d.style.setProperty('--fs-lab', cl(7, Math.min(h * (i.round ? .22 : .5), w / Math.max(4, (i.label || '').length) * 1.12), 34));
 }
 
 function drawMap(box, layout, people, { names = true, phone = false } = {}) {
@@ -170,7 +171,9 @@ function drawMap(box, layout, people, { names = true, phone = false } = {}) {
   const inner = el('div', 'map'); box.replaceChildren(inner);
   const { w: W, h: H } = layout, seats = layout.items.filter(i => i.seat);
   if (layout.cad) { const c = layout.cad, s = cadSvg(c); Object.assign(s.style, { left: c.x / W * 100 + '%', top: c.y / H * 100 + '%', width: c.w / W * 100 + '%', height: c.h / H * 100 + '%' }); inner.append(s); }
-  for (const i of layout.items) {
+  // Phòng khép kín vẽ trước để mặt sàn nằm dưới ghế.
+  const room = i => (i.p && i.c ? 0 : 1), order = [...layout.items].sort((a, b) => room(a) - room(b)); inner.classList.toggle('open', !order.some(i => !room(i)));
+  for (const i of order) {
     const p = i.seat && bySeat.get(i.seat), d = mapItem(i, p, names);
     Object.assign(d.style, { left: i.x / W * 100 + '%', top: i.y / H * 100 + '%', width: i.w / W * 100 + '%', height: i.h / H * 100 + '%' });
     if (p) byId.set(p.id, d);
@@ -190,7 +193,7 @@ function drawMap(box, layout, people, { names = true, phone = false } = {}) {
       else { sx = Math.min(bw, bh / .7); sy = Math.min(bh, sx * 1.9); }
     }
     // Hội trường lớn: ô quá nhỏ để đọc tên thì chỉ hiện mã ghế cho rõ.
-    const small = names && seats.length && seats[0].w * sx < 62; inner.classList.toggle('small', small);
+    const small = names && seats.length && seats[0].w * sx < 88; inner.classList.toggle('small', small);
     inner.style.width = W * sx + 'px'; inner.style.height = H * sy + 'px';
     for (const [d, i] of all) fontFit(d, i, i.w * sx, i.h * sy, names && !small);
   };

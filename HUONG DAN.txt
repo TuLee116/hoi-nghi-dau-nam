@@ -56,6 +56,8 @@ CHUẨN BỊ (trước hội nghị)
      thì xoay được cả khối ghế.
    - Xếp người: kéo tên CBNV vào ghế, kéo từ ghế này sang ghế khác để đổi chỗ.
    - Bấm "Lưu sơ đồ" thì màn chiếu và điện thoại mới đổi theo. Nên chốt chỗ ngồi trước khi in thẻ.
+   Nền màn chiếu: mặc định là mặt bằng theo sơ đồ đã vẽ. Muốn dùng ảnh chụp hội trường thật thì tải lên ở mục
+   "Thông tin và logo", phần "Nền màn chiếu", rồi chỉnh độ tối cho dễ đọc.
    Logo và tên đơn vị: nhập ở mục "Thông tin hội nghị" trong trang Quản trị.
    Cũng ở đó, nhập "Đuôi email công ty" thì CBNV và HCNS chỉ cần gõ phần trước @. Trong file Excel cũng vậy.
 4. Chốt địa chỉ máy chủ TRƯỚC KHI IN: tại hội trường, đặt IP tĩnh cho máy chủ trên bộ phát wifi

@@ -118,10 +118,12 @@ const cast = (ev, data) => { for (const c of clients) send(c, ev, data); };
 setInterval(() => { for (const c of clients) c.write(': ping\n\n'); }, 15000).unref();
 
 // Dữ liệu cho màn chiếu: tuyệt đối không kèm mã QR.
+// Ảnh hội trường thật làm nền màn chiếu; dim là độ phủ tối (phần trăm).
+const hallOf = () => { const h = store.db.settings.hall; return h && h.f ? { v: h.f.replace(/\D/g, ''), dim: h.dim } : null; };
 function screenState() {
   const { settings: s, layout, people } = store.db;
   const { bg, ...map } = layout;
-  return { company: s.company, title: s.title, open: s.open, layout: map,
+  return { company: s.company, title: s.title, open: s.open, layout: map, hall: hallOf(),
     people: people.map((p, id) => ({ id, name: p.name, dept: p.dept, seat: p.seat, at: p.at })) };
 }
 const refresh = () => cast('state', screenState());
@@ -254,14 +256,20 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, undone });
   }
 
+  if (p === '/api/anh-phong' && !post) {
+    const h = db.settings.hall, img = h && await store.readImage(h.f);
+    if (!img) return json(res, 404, { error: 'Chưa có ảnh hội trường.' });
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400' });
+    return res.end(img);
+  }
   // ----- từ đây dành cho quản trị và tài khoản được giao việc; link lễ tân không vào được -----
   if (me.role === 'staff') return json(res, 403, { error: 'Trang này cần tài khoản hoặc mã quản trị.', login: true });
   const top = me.role === 'admin';
   const NEED = { '/api/mau.xlsx': 'danhsach', '/api/import': 'danhsach', '/api/nen': 'sodo', '/api/layout': 'sodo', '/api/link.svg': 'diemdanh',
-    '/api/qr.zip': 'baocao', '/api/qr.svg': 'baocao', '/api/baocao.xlsx': 'baocao', '/api/logo': 'thongtin', '/api/admin': 'any', '/api/person': 'any', '/api/settings': 'any' };
+    '/api/qr.zip': 'baocao', '/api/qr.svg': 'baocao', '/api/baocao.xlsx': 'baocao', '/api/logo': 'thongtin', '/api/anh-phong': 'thongtin', '/api/admin': 'any', '/api/person': 'any', '/api/settings': 'any' };
   if (!top && NEED[p] !== 'any' && !(NEED[p] && can(me, NEED[p]))) return deny();
 
-  if (p === '/api/admin') return json(res, 200, { me: { ...me, top }, rev: db.rev, layout: db.layout, host: host(), ips: ips(), port: PORT, base: base(), link: can(me, 'diemdanh') ? staffLink('') : '', https: HTTPS, mail: store.mailTail(), online: HOSTED, logo: logoTag(),
+  if (p === '/api/admin') return json(res, 200, { me: { ...me, top }, rev: db.rev, layout: db.layout, host: host(), ips: ips(), port: PORT, base: base(), link: can(me, 'diemdanh') ? staffLink('') : '', https: HTTPS, mail: store.mailTail(), hall: hallOf(), online: HOSTED, logo: logoTag(),
     volatile: HOSTED && !store.usesPg && !process.env.RAILWAY_VOLUME_MOUNT_PATH && !process.env.DATA_DIR,
     settings: { ...db.settings, secret: undefined, logo: undefined, users: undefined, acts: undefined, defPw: undefined, staffCode: top ? db.settings.staffCode : undefined, adminCode: HOSTED || !top ? undefined : adminCode() },
     seats: db.layout.items.filter(i => i.seat).length, people: db.people.map((x, id) => (top ? { id, ...x, self: !!(x.at && x.dev) } : full(x))) });
@@ -345,6 +353,13 @@ async function api(req, res, url) {
     return json(res, 200, r);
   }
   // Logo nằm trong dữ liệu, không nằm trong mã nguồn vì repo có thể công khai. Gửi rỗng để bỏ logo.
+  if (p === '/api/anh-phong') {
+    const img = await body(req, 6e6), old = db.settings.hall;
+    if (img.length && (img.length < 100 || img[0] !== 0xff || img[1] !== 0xd8)) return json(res, 400, { error: 'Ảnh hội trường không hợp lệ.' });
+    if (img.length) { const f = `nen-${Date.now()}.jpg`; await store.saveImage(f, img); db.settings.hall = { f, dim: old ? old.dim : 55 }; } else delete db.settings.hall;
+    acc.note(me, img.length ? 'Đổi ảnh nền màn chiếu' : 'Bỏ ảnh nền màn chiếu'); store.save(); refresh();
+    return json(res, 200, { ok: true });
+  }
   if (p === '/api/logo') {
     const img = await body(req, 1e6);
     if (img.length && (img.length < 60 || img.readUInt32BE(0) !== 0x89504e47)) return json(res, 400, { error: 'Logo không hợp lệ.' });
@@ -385,9 +400,10 @@ async function api(req, res, url) {
     return json(res, 200, { ...r, person: card(who) });
   }
   if (p === '/api/settings') {
-    const s = db.settings, info = 'company' in b || 'title' in b || 'mail' in b, run = 'open' in b || 'gps' in b;
+    const s = db.settings, info = 'company' in b || 'title' in b || 'mail' in b || 'dim' in b, run = 'open' in b || 'gps' in b;
     if (info && !can(me, 'thongtin') || run && !can(me, 'diemdanh')) return deny();
     for (const k of ['company', 'title']) if (typeof b[k] === 'string' && b[k].trim()) s[k] = b[k].trim().slice(0, 120);
+    if (typeof b.dim === 'number' && b.dim >= 0 && b.dim <= 90 && s.hall) s.hall.dim = Math.round(b.dim);
     if (typeof b.mail === 'string') {
       const d = b.mail.trim().toLowerCase().replace(/^.*@/, '');
       if (d && !/^[a-z\d-]+(\.[a-z\d-]+)+$/.test(d)) return json(res, 400, { error: 'Đuôi email chưa đúng dạng, ví dụ: congty.com.vn' });
