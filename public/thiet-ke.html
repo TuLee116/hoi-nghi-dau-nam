@@ -12,14 +12,17 @@
 <aside id="pL">
 <section id="sel" hidden><h2 id="selT"></h2>
 <div id="one"><label id="codeL">Mã ghế<input id="code" autocomplete="off"></label><label id="whoL">Người ngồi<select id="who"></select></label>
-<div class="two"><label>Rộng<input id="w" type="number" min="10"></label><label>Cao<input id="h" type="number" min="10"></label></div></div>
+<div class="two"><label>Ngang (m)<input id="w" type="number" min="0.05" step="0.05"></label><label>Dọc (m)<input id="h" type="number" min="0.05" step="0.05"></label></div><button id="turn">Xoay 90°</button></div>
 <div id="many"><div class="b"><button data-al="y">Thẳng hàng</button><button data-al="x">Thẳng cột</button><button data-al="d">Giãn đều</button></div>
 <label>Đánh số lại từ<input id="from" placeholder="Ví dụ: C01" autocomplete="off"></label><button id="renum">Đánh số lại</button></div>
 <div class="b"><button id="dup">Nhân bản</button><button class="bad" id="del">Xóa</button></div></section>
+<div class="cadbox"><button class="gold" id="cadA">Mở bản vẽ AutoCAD</button><input type="file" id="cadF" accept=".dwg,.dxf" hidden><p class="mut">Đọc file DWG hoặc DXF, tự nhận ra ghế và giữ tường, cửa, cột.</p><button id="cadD" class="bad" hidden>Bỏ nét bản vẽ</button></div>
+<details><summary>Vẽ phòng và tường</summary><div class="two"><label>Ngang (m)<input id="pW" inputmode="decimal" value="20"></label><label>Dọc (m)<input id="pH" inputmode="decimal" value="15"></label></div><div class="b"><button class="main" id="addP">Vẽ phòng</button><button id="tW" aria-pressed="false">Vẽ tường</button></div></details>
 <details open><summary>Thêm dãy ghế</summary><div class="two"><label>Số hàng<input id="rR" type="number" min="1" max="60" value="5"></label><label>Ghế mỗi hàng<input id="rN" type="number" min="1" max="100" value="12"></label>
-<label>Hàng đầu tiên<input id="rA" value="A" maxlength="3"></label><label>Lối đi sau ghế<input id="rG" placeholder="6 hoặc 5,10"></label></div><button class="main" id="addR">Thêm dãy ghế</button></details>
+<label>Hàng đầu tiên<input id="rA" value="A" maxlength="3"></label><label>Lối đi sau ghế<input id="rG" placeholder="6 hoặc 5,10"></label>
+<label>Cách ghế (m)<input id="rX" inputmode="decimal" value="0,70"></label><label>Cách hàng (m)<input id="rY" inputmode="decimal" value="0,90"></label><label>Rộng lối đi (m)<input id="rW" inputmode="decimal" value="1,2"></label></div><button class="main" id="addR">Thêm dãy ghế</button></details>
 <details><summary>Thêm bàn tròn</summary><div class="two"><label>Số bàn<input id="tT" type="number" min="1" max="60" value="4"></label><label>Ghế mỗi bàn<input id="tN" type="number" min="1" max="20" value="10"></label></div><button class="main" id="addT">Thêm bàn tròn</button></details>
-<details open><summary>Thêm vật thể</summary><div class="b"><button data-add="seat">Ghế lẻ</button><button data-add="SÂN KHẤU">Sân khấu</button><button data-add="LỐI VÀO">Lối vào</button><button data-add="CỬA">Cửa</button><button data-add="BÀN LỄ TÂN">Bàn lễ tân</button><button data-add="GHI CHÚ">Nhãn khác</button></div></details>
+<details open><summary>Thêm vật thể</summary><div class="b"><button data-add="seat">Ghế lẻ</button><button data-add="SÂN KHẤU" data-k="stage" data-s="8x2">Sân khấu</button><button data-add="MÀN HÌNH LED" data-k="screen" data-s="5x0.4">Màn hình</button><button data-add="CỬA" data-k="door" data-s="1.2x1.2">Cửa</button><button data-add="" data-k="col" data-s="0.4x0.4">Cột</button><button data-add="BÀN LỄ TÂN" data-k="desk" data-s="2.4x0.6">Bàn lễ tân</button><button data-add="LỐI VÀO">Lối vào</button><button data-add="GHI CHÚ">Nhãn khác</button></div></details>
 <details><summary>Ảnh mặt bằng làm nền</summary><p class="mut">Ảnh chỉ hiện ở trang này để xếp ghế theo.</p><button id="bgA">Chọn ảnh JPG hoặc PNG</button><input type="file" id="bgF" accept="image/*" hidden>
 <div id="bgC" hidden><label>Cỡ ảnh nền<input id="bgW" type="range" min="300" max="8000" step="10"></label><label class="ck"><input type="checkbox" id="bgM"> Kéo chuột để di chuyển ảnh nền</label><button class="bad" id="bgD">Bỏ ảnh nền</button></div></details>
 <button class="bad" id="clear">Xóa trắng sơ đồ</button>
@@ -28,6 +31,11 @@
 <aside id="pP" hidden><p class="mut">Kéo tên vào ghế, hoặc bấm tên rồi bấm ghế. Kéo người từ ghế này sang ghế khác để đổi chỗ, kéo về đây để bỏ ghế.</p>
 <div class="b"><button id="auto">Tự xếp người chưa có ghế</button><button id="none">Bỏ xếp tất cả</button></div>
 <input id="q" type="search" placeholder="Tìm tên, email, phòng ban" aria-label="Tìm CBNV"><label class="ck"><input type="checkbox" id="un" checked> Chỉ hiện người chưa có ghế</label><div id="ppl"></div></aside>
-<div id="vp" tabindex="0" aria-label="Sơ đồ"><div id="size"><div id="world"></div></div></div>
+<div id="sheet"><span id="rc">m</span><canvas id="rh" aria-hidden="true"></canvas><canvas id="rv" aria-hidden="true"></canvas><div id="vp" tabindex="0" aria-label="Sơ đồ"><div id="size"><div id="world"></div></div></div><div id="bar"><span id="xy">X 0,00   Y 0,00 m</span><span id="hint" role="status"></span></div></div>
 </div>
-<script src="/common.js"></script><script src="/thiet-ke.js"></script></body></html>
+<dialog id="cad" aria-labelledby="cadName"><h2 id="cadName"></h2><p id="cadBusy" role="status"></p>
+<div id="cadUi" hidden><div class="cv"><canvas id="cadCv" role="img" aria-label="Xem trước bản vẽ, ghế màu vàng"></canvas><p id="cadNote" role="status"></p></div>
+<div class="opt"><div class="two"><label>Đơn vị bản vẽ<select id="cadUnit"><option value="1000">Milimét</option><option value="100">Xentimét</option><option value="1">Mét</option><option value="39.3701">Inch</option><option value="3.28084">Feet</option></select></label><button id="cadT">Xoay 90°</button></div>
+<h3>Hình nào là ghế?</h3><p class="mut">Ghế được nhận hiện màu vàng ở bản xem trước.</p><div class="ls" id="cadG"></div><h3>Lớp giữ làm nền</h3><div class="ls" id="cadL"></div></div></div>
+<div class="ends"><button id="cadX">Đóng</button><button class="gold" id="cadGo">Dựng sơ đồ</button></div></dialog>
+<script src="/common.js"></script><script src="/thiet-ke.js"></script><script src="/cad-nhap.js"></script></body></html>

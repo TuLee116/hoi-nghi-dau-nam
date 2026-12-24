@@ -1,13 +1,27 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sơ đồ điểm danh</title>
 <link rel="stylesheet" href="/common.css"><style>
-body{height:100vh;overflow:hidden;background:var(--mesh),var(--deep) fixed;color:#fff;display:grid;grid-template-rows:auto 1fr;--seatbg:rgba(255,255,255,.08);--seatline:rgba(168,208,226,.34);--seatink:#d3e1ee;--labbg:rgba(236,213,160,.16);--labink:#f6e3b4;--hit:#5cc8ff}
+body{height:100vh;overflow:hidden;background:#061530;color:#fff;display:grid;grid-template-rows:auto 1fr;--seatbg:linear-gradient(180deg,rgba(38,78,128,.93),rgba(19,48,92,.95));--seatline:rgba(160,202,224,.42);--seatink:#e2ecf5;--labbg:rgba(8,26,56,.78);--labink:#f6e3b4;--wall:#d9c08a;--cad:rgba(226,206,158,.62);--cadtx:#dcd0ae;--door:#ecd5a0;--doorbg:rgba(236,213,160,.14);--deskbg:linear-gradient(180deg,#8a6330,#5c3f1c);--stagebg:linear-gradient(180deg,#f3dfae,#cf9f49);--stageink:#241703;--hit:#5cc8ff}
 header{display:flex;align-items:center;gap:24px;padding:14px 28px;position:relative;background:rgba(4,14,34,.42)}header:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--goldline)}.logo{height:clamp(44px,4.6vw,92px)}
 .t{flex:1;min-width:0}.t p{color:#cfe3ea;font-weight:600;font-size:clamp(13px,1.1vw,20px)}
 h1{font-size:clamp(18px,2.1vw,40px);line-height:1.2;font-weight:800;text-wrap:balance}
 #find{width:clamp(170px,17vw,300px);background:rgba(4,14,34,.55);border-color:rgba(168,208,226,.45);color:#fff}#find::placeholder{color:#b9c7e2}
 .n{text-align:right;line-height:1.1;white-space:nowrap}.n b{font-size:clamp(30px,3.6vw,70px);font-weight:800;color:var(--lamp);font-variant-numeric:tabular-nums}.n i{font-style:normal;font-size:clamp(18px,1.8vw,34px);color:#c5d2e8}
-main{min-height:0;padding:18px 28px 24px}#map{width:100%;height:100%;display:grid;align-items:center}
-.seat.on{box-shadow:0 0 16px rgba(240,213,150,.35)}
+main{position:relative;min-height:0;overflow:hidden;padding:clamp(22px,4.6vh,60px) clamp(38px,5vw,110px) clamp(22px,4vh,52px)}#map{position:relative;z-index:2}
+/* Phòng hội nghị: rèm và đèn sân khấu phía trên, vách gỗ có đèn tường hai bên, thảm sàn, tường sau có cửa */
+#hall,#hall>*{position:absolute;inset:0;pointer-events:none}#hall{z-index:0;overflow:hidden;background:radial-gradient(90% 75% at 50% 0,#1d5a83 0,#12406b 30%,#0b2a55 58%,#081d40 100%)}
+#hall .carpet{background:radial-gradient(60% 50% at 50% 8%,rgba(255,226,160,.2),transparent 70%),repeating-linear-gradient(45deg,rgba(150,214,222,.055) 0 2px,transparent 2px 22px),repeating-linear-gradient(-45deg,rgba(150,214,222,.055) 0 2px,transparent 2px 22px)}
+#hall .runner{inset:9vh 47.4% 0;background:linear-gradient(180deg,rgba(20,168,160,.5),rgba(12,96,104,.55));border:solid rgba(236,213,160,.5);border-width:0 2px}
+#hall .curtain{bottom:auto;height:13vh;background:linear-gradient(180deg,rgba(3,10,26,.55),transparent 45%,rgba(3,10,26,.5)),repeating-linear-gradient(90deg,#0a5a60 0,#12868a 1.1vw,#0a5358 2vw,#063c44 2.6vw);box-shadow:0 14px 34px rgba(2,8,20,.6)}
+#hall .curtain:after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:6px;background:var(--gold)}
+#hall .glow{inset:-6vh 22% auto;height:34vh;background:radial-gradient(closest-side,rgba(255,238,196,.6),rgba(255,220,150,.16) 55%,transparent)}
+#hall .side{width:clamp(30px,4.4vw,92px);right:auto;clip-path:polygon(0 0,100% 9%,100% 95%,0 100%);background:linear-gradient(90deg,rgba(0,0,0,.45),transparent 70%),repeating-linear-gradient(90deg,#6d4c25 0,#8f683a 7px,#4c3317 9px,#6d4c25 11px)}
+#hall .side.r{left:auto;right:0;transform:scaleX(-1)}
+#hall .lamps{width:16vw;right:auto;left:-5.4vw;background:radial-gradient(closest-side,rgba(255,222,150,.85),rgba(255,204,120,.24) 38%,transparent) 0 0/100% 25%}#hall .lamps.r{left:auto;right:-5.4vw}
+#hall .beam{inset:0 auto auto;height:100%;width:34vw;transform-origin:50% 0;clip-path:polygon(47% 0,53% 0,100% 100%,0 100%);background:linear-gradient(180deg,rgba(255,240,204,.34),rgba(255,232,180,.07) 62%,transparent);mix-blend-mode:screen}
+#hall .back{top:auto;height:2.6vh;background:linear-gradient(180deg,#4c3317,#2e1e0c);border-top:3px solid #cfa254}
+.map .seat{border-radius:26% 26% 10% 10%/34% 34% 14% 14%;box-shadow:inset 0 -4px 0 -1px rgba(3,14,34,.5),0 3px 7px rgba(2,8,20,.35)}.map .seat.free{opacity:.62}.lab{backdrop-filter:blur(2px)}
+.lab.k-stage{border:0;border-bottom:clamp(4px,.6vh,9px) solid #7b5520;box-shadow:0 0 60px rgba(255,220,150,.5),0 14px 26px rgba(2,8,20,.5)}.lab.k-desk{color:#fff1cf}#map{width:100%;height:100%;display:grid;align-items:center}
+.map .seat.on{box-shadow:inset 0 -4px 0 -1px rgba(122,82,16,.45),0 0 18px rgba(255,220,140,.55)}
 .seat.new{animation:lit 1.4s ease-out 3}
 @keyframes lit{0%{box-shadow:0 0 0 0 rgba(255,226,140,1)}100%{box-shadow:0 0 0 34px rgba(255,226,140,0)}}
 .seat.new{z-index:3}
@@ -15,14 +29,14 @@ main{min-height:0;padding:18px 28px 24px}#map{width:100%;height:100%;display:gri
 #hello.show{transform:translate(-50%,0)}
 #hello b{display:block;font-size:clamp(24px,3vw,56px);line-height:1.2;font-weight:800}#hello span{font-size:clamp(16px,1.5vw,28px)}
 #off{position:fixed;top:0;left:0;right:0;background:#b32d3a;color:#fff;text-align:center;padding:6px;z-index:6}
-@media(max-width:700px){header{flex-wrap:wrap;gap:8px 14px;padding:10px}.t{flex-basis:55%}#find{order:3;width:100%}main{padding:10px 8px}}
+@media(max-width:700px){header{flex-wrap:wrap;gap:8px 14px;padding:10px}.t{flex-basis:55%}#find{order:3;width:100%}main{padding:16px 12px}#hall .side,#hall .lamps{display:none}}
 @media(prefers-reduced-motion:reduce){.seat.new{animation:none}#hello{transition:none}}
 </style></head><body>
 <div id="off" hidden role="status">Mất kết nối với máy chủ, đang kết nối lại…</div>
 <header><img class="logo" src="/logo" alt="" onerror="this.remove()"><div class="t"><p id="company"></p><h1 id="title" class="goldtx"></h1></div>
 <input id="find" type="search" placeholder="Tìm tên hoặc ghế" aria-label="Tìm tên hoặc ghế" autocomplete="off">
 <div class="n"><b id="in">0</b><i> / <span id="all">0</span></i></div></header>
-<main><div id="map"></div></main>
+<main><div id="hall" aria-hidden="true"><i class="carpet"></i><i class="runner"></i><i class="curtain"></i><i class="glow"></i><i class="beam" style="left:4vw;transform:rotate(-16deg)"></i><i class="beam" style="left:20vw;transform:rotate(-7deg)"></i><i class="beam" style="left:46vw;transform:rotate(7deg)"></i><i class="beam" style="left:62vw;transform:rotate(16deg)"></i><i class="side"></i><i class="side r"></i><i class="lamps"></i><i class="lamps r"></i><i class="back"></i></div><div id="map"></div></main>
 <div id="hello" role="status"><b></b><span></span></div>
 <script src="/common.js"></script><script>
 let st, cells = new Map();
@@ -50,6 +64,8 @@ needLogin('/api/toi').then(() => {
 const es = new EventSource('/api/events');
 es.addEventListener('state', e => {
   st = JSON.parse(e.data); $('#company').textContent = st.company; $('#title').textContent = st.title;
+  // Thảm lối đi giữa chỉ hiện khi giữa hội trường thật sự để trống.
+  $('#hall .runner').hidden = st.layout.items.some(i => (i.seat || i.round) && i.x < st.layout.w * .52 && i.x + i.w > st.layout.w * .48);
   cells = drawMap($('#map'), st.layout, st.people); count(); find(); $('#off').hidden = true;
 });
 es.addEventListener('checkin', e => {

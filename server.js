@@ -410,6 +410,13 @@ async function api(req, res, url) {
 
 const logoTag = () => (store.db.settings.logo ? crypto.createHash('sha1').update(store.db.settings.logo).digest('hex').slice(0, 10) : '');
 const zipped = new Map();
+async function cadLib(res, lib) {
+  const f = path.join(__dirname, 'node_modules', '@mlightcad', 'libredwg-web', lib), key = 'cad:' + lib;
+  if (!zipped.has(key)) zipped.set(key, new Promise((ok, no) => fs.readFile(f, (e, b) => (e ? no(e) : zlib.gzip(b, (x, z) => (x ? no(x) : ok(z)))))));
+  const h = { 'Content-Type': lib.endsWith('.js') ? TYPES['.js'] : 'application/wasm', 'Cache-Control': 'public, max-age=86400' };
+  try { const z = await zipped.get(key); if (res.gz) { res.writeHead(200, { ...h, 'Content-Encoding': 'gzip' }); res.end(z); } else { res.writeHead(200, h); res.end(zlib.gunzipSync(z)); } }
+  catch { zipped.delete(key); res.writeHead(404); res.end(); }
+}
 function page(req, res, p) {
   if (p === '/logo') {
     const l = store.db.settings.logo;
@@ -418,6 +425,9 @@ function page(req, res, p) {
   }
   const d = /^\/d(?:\/([a-f0-9]{12}))?\/?$/.exec(p);
   if (d) { if (d[1]) openSelf(req, res, d[1]); p = '/d.html'; }
+  // Bộ đọc AutoCAD (thư viện LibreDWG) chỉ tải khi người thiết kế mở bản vẽ.
+  const lib = ['dist/libredwg-web.js', 'wasm/libredwg-web.js', 'wasm/libredwg-web.wasm'].find(x => p === '/cad/' + x);
+  if (lib) return cadLib(res, lib);
   const name = PAGES[p] || (/^\/c\/\d+$/.test(p) ? 'c.html' : p.slice(1));
   const f = path.normalize(path.join(PUB, name));
   if (!f.startsWith(PUB + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Không tìm thấy trang.'); }

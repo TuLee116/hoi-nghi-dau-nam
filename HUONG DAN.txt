@@ -42,6 +42,11 @@ CHUẨN BỊ (trước hội nghị)
    Chỉnh sơ đồ theo thực tế: bấm "Thiết kế sơ đồ".
    - Bố trí: thêm dãy ghế, bàn tròn, sân khấu, cửa; kéo chuột để đặt đúng vị trí;
      có thể lấy ảnh mặt bằng (JPG, PNG) làm nền để xếp theo.
+   - Có bản vẽ AutoCAD: bấm "Mở bản vẽ AutoCAD", chọn file DWG hoặc DXF. Hệ thống tô vàng các hình nhận là ghế;
+     tích lại nhóm hình nếu nhận nhầm, bỏ tích lớp không cần, rồi bấm "Dựng sơ đồ". Ghế được đánh mã tự động,
+     tường, cửa, cột trong bản vẽ được giữ làm nền. Bản vẽ quá nặng: trong AutoCAD dùng lệnh WBLOCK tách riêng
+     mặt bằng hội trường. Ghế nên vẽ bằng cùng một block hoặc cùng một hình kín, cùng kích thước.
+   - Không có bản vẽ: mục "Vẽ phòng và tường", nhập kích thước theo mét, rồi thêm dãy ghế, cửa, cột, sân khấu.
    - Xếp người: kéo tên CBNV vào ghế, kéo từ ghế này sang ghế khác để đổi chỗ.
    - Bấm "Lưu sơ đồ" thì màn chiếu và điện thoại mới đổi theo. Nên chốt chỗ ngồi trước khi in thẻ.
    Logo và tên đơn vị: nhập ở mục "Thông tin hội nghị" trong trang Quản trị.

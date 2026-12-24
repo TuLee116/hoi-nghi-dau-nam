@@ -10,6 +10,8 @@ Màn hình ở sảnh chiếu mã QR đổi mỗi 10 giây. CBNV quét, nhập e
 
 Trang "Thiết kế sơ đồ" cho phép kéo thả ghế, bàn tròn, sân khấu và xếp CBNV vào chỗ.
 
+Trang này đọc được bản vẽ AutoCAD (DWG, DXF) ngay trên trình duyệt nhờ thư viện [libredwg-web](https://github.com/mlightcad/libredwg-web), giấy phép GPL-3.0, cài qua npm.
+
 Xem `HUONG DAN.txt` để biết cách dùng trong ngày hội nghị.
 
 ## Chạy trên Railway

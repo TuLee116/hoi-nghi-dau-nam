@@ -11,6 +11,7 @@
     "start": "node server.js"
   },
   "dependencies": {
+    "@mlightcad/libredwg-web": "0.10.0",
     "exceljs": "^4.4.0",
     "jszip": "^3.10.2",
     "pg": "^8.23.1",

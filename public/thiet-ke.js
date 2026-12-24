@@ -1,5 +1,7 @@
 // Trạng thái: items (ghế, nhãn, bàn), bg (ảnh nền), who { email: id ghế }.
-let S = { items: [], bg: null, who: {} }, people = [], rev = 0, saved = '';
+// Bản vẽ AutoCAD (cad) để ngoài S vì nặng: S chỉ giữ mã và khung, nét nằm trong CADS. m: số đơn vị trên một mét.
+const CADS = {};
+let S = { items: [], bg: null, cad: null, m: 150, who: {} }, people = [], rev = 0, saved = '';
 let mode = 'L', z = 1, sel = new Set(), undo = [], redo = [], arm = null, dom = new Map();
 const world = $('#world'), vp = $('#vp'), PAD = 100;
 const canon = s => String(s).toUpperCase().replace(/\s+/g, '').replace(/\d+/g, d => String(Number(d)));
@@ -9,6 +11,9 @@ let nid = Date.now(); const newId = () => 'n' + (nid++).toString(36);
 const byId = id => S.items.find(i => i.id === id);
 const snap = () => JSON.stringify(S);
 const sitter = id => { const c = Object.keys(S.who).find(k => S.who[k] === id); return c && people.find(p => p.email === c); };
+const PLAN = () => S;
+function setPlan(items, who, cad, m) { change(() => { S.items = items; S.who = who; S.cad = cad; S.m = m; sel.clear(); }); rowDefaults(); fitAll(); }
+const metre = v => (v / S.m).toFixed(2).replace('.', ',');
 const natural = (a, b) => a.seat.localeCompare(b.seat, 'en', { numeric: true });
 
 function msg(t, ok) { $('#msg').textContent = t || ''; $('#msg').className = ok ? 'ok' : ''; if (ok) setTimeout(() => { if ($('#msg').textContent === t) msg(''); }, 4000); }
@@ -20,16 +25,19 @@ function travel(from, to) { if (!from.length) return; to.push(snap()); S = JSON.
 function worldSize() {
   let w = 1600, h = 900;
   for (const i of S.items) { w = Math.max(w, i.x + i.w + 300); h = Math.max(h, i.y + i.h + 300); }
+  if (S.cad) { w = Math.max(w, S.cad.x + S.cad.w + 100); h = Math.max(h, S.cad.y + S.cad.h + 100); }
   if (S.bg) { w = Math.max(w, S.bg.x + S.bg.w + 50); h = Math.max(h, S.bg.y + S.bg.h + 50); }
   world.style.width = w + 'px'; world.style.height = h + 'px'; world.style.transform = `scale(${z})`;
-  $('#size').style.width = w * z + 'px'; $('#size').style.height = h * z + 'px';
+  $('#size').style.width = w * z + 'px'; $('#size').style.height = h * z + 'px'; world.style.setProperty('--g', S.m + 'px'); world.style.setProperty('--l', Math.max(1, 1 / z) + 'px'); rulers();
 }
 const place = (d, i) => Object.assign(d.style, { left: i.x + 'px', top: i.y + 'px', width: i.w + 'px', height: i.h + 'px' });
+let c0 = null;
 function render() {
   const count = {}, seatWho = new Map(Object.entries(S.who).map(([c, id]) => [id, people.find(p => p.email === c)]));
   S.items.forEach(i => { if (i.seat) count[canon(i.seat)] = (count[canon(i.seat)] || 0) + 1; });
   world.replaceChildren(); dom.clear(); world.className = mode === 'P' ? 'ppl' : '';
   if (S.bg) { const g = el('img'); g.src = '/api/nen?f=' + S.bg.file; g.alt = ''; g.draggable = false; place(g, S.bg); world.append(g); }
+  if (S.cad && CADS[S.cad.id]) { const c = S.cad; if (!c0 || c0.id !== c.id) c0 = { id: c.id, el: cadSvg({ ...c, ...CADS[c.id] }) }; place(c0.el, c); world.append(c0.el); }
   for (const i of S.items) {
     const d = mapItem(i, seatWho.get(i.id)); d.classList.add('it'); d.dataset.id = i.id;
     if (sel.has(i.id)) d.classList.add('sel');
@@ -45,10 +53,10 @@ function render() {
 function panel() {
   const L = [...sel].map(byId), one = L.length === 1 && L[0], seats = L.filter(i => i.seat);
   $('#sel').hidden = !L.length; if (!L.length) return;
-  $('#selT').textContent = one ? (one.seat ? `Ghế ${one.seat}` : one.label || 'Nhãn') : `Đang chọn ${L.length} mục`;
+  $('#selT').textContent = one ? (one.seat ? `Ghế ${one.seat}` : one.label || KIND[one.k] || 'Nhãn') : `Đang chọn ${L.length} mục`;
   $('#one').hidden = !one; $('#many').hidden = !!one;
   if (one) {
-    $('#codeL').firstChild.textContent = one.seat ? 'Mã ghế' : 'Chữ hiển thị'; $('#code').value = one.seat || one.label; $('#w').value = one.w; $('#h').value = one.h; $('#whoL').hidden = !one.seat;
+    $('#codeL').firstChild.textContent = one.seat ? 'Mã ghế' : 'Chữ hiển thị'; $('#code').value = one.seat || one.label; $('#w').value = (one.w / S.m).toFixed(2); $('#h').value = (one.h / S.m).toFixed(2); $('#whoL').hidden = !one.seat; $('#codeL').hidden = one.k === 'wall' || one.k === 'col'; $('#turn').hidden = !!one.seat;
     if (one.seat) { const p = sitter(one.id); $('#who').replaceChildren(new Option('(Trống)', ''), ...people.map(x => new Option(`${x.name} (${x.email})${S.who[x.email] && x !== p ? ', đã có ghế' : ''}`, x.email))); $('#who').value = p ? p.email : ''; }
   }
   $('#from').closest('label').hidden = $('#renum').hidden = !seats.length;
@@ -66,7 +74,7 @@ function zoom(v, cx = vp.clientWidth / 2, cy = vp.clientHeight / 2) {
   const n = Math.max(.15, Math.min(v, 3)), x = (vp.scrollLeft + cx) / z, y = (vp.scrollTop + cy) / z;
   z = n; worldSize(); vp.scrollLeft = x * z - cx; vp.scrollTop = y * z - cy;
 }
-function bounds(L = S.items) { return L.length ? { x: Math.min(...L.map(i => i.x)), y: Math.min(...L.map(i => i.y)), r: Math.max(...L.map(i => i.x + i.w)), b: Math.max(...L.map(i => i.y + i.h)) } : { x: PAD, y: PAD, r: PAD, b: PAD - 40 }; }
+function bounds(L = S.cad ? [...S.items, S.cad] : S.items) { return L.length ? { x: Math.min(...L.map(i => i.x)), y: Math.min(...L.map(i => i.y)), r: Math.max(...L.map(i => i.x + i.w)), b: Math.max(...L.map(i => i.y + i.h)) } : { x: PAD, y: PAD, r: PAD, b: PAD - 40 }; }
 function fitAll() { const b = bounds(); zoom(Math.min(1.5, vp.clientWidth / (b.r - b.x + 80), vp.clientHeight / (b.b - b.y + 80))); vp.scrollLeft = (b.x - 40) * z; vp.scrollTop = (b.y - 40) * z; }
 $('#zi').onclick = () => zoom(z * 1.25); $('#zo').onclick = () => zoom(z / 1.25); $('#zf').onclick = fitAll;
 vp.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); const r = vp.getBoundingClientRect(); zoom(z * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
@@ -89,6 +97,15 @@ world.addEventListener('pointerdown', e => {
     const o = { ...S.bg }, before = snap(), im = world.querySelector('img');
     return track(m => { const p = pos(m); S.bg.x = Math.round(o.x + p.x - a.x); S.bg.y = Math.round(o.y + p.y - a.y); place(im, S.bg); }, ok => finish(before, ok));
   }
+  if (tool === 'wall') {
+    // Kéo để vẽ tường: tự thẳng ngang hoặc dọc, chạm đầu tường khác thì hút vào.
+    const T = Math.max(10, Math.round(.2 * S.m)), q = el('div', 'lab k-wall'), ends = S.items.filter(k => k.k === 'wall'), sn = (v, key, len) => { let b = Math.round(v / 5) * 5; for (const k of ends) for (const s of [k[key], k[key] + k[len] - T]) if (Math.abs(s - v) < 10 / z) b = s; return b; };
+    const sx = sn(a.x - T / 2, 'x', 'w'), sy = sn(a.y - T / 2, 'y', 'h'); let r = null; world.append(q);
+    return track(m => {
+      const p = pos(m), ex = sn(p.x - T / 2, 'x', 'w'), ey = sn(p.y - T / 2, 'y', 'h'), hz = Math.abs(ex - sx) >= Math.abs(ey - sy);
+      r = hz ? { x: Math.min(sx, ex), y: sy, w: Math.abs(ex - sx) + T, h: T } : { x: sx, y: Math.min(sy, ey), w: T, h: Math.abs(ey - sy) + T }; Object.assign(q.style, { position: 'absolute' }); place(q, r); say(`Tường dài ${metre(Math.max(r.w, r.h))} m`);
+    }, ok => { q.remove(); if (ok && r && Math.max(r.w, r.h) > 2 * T) change(() => { S.items.push({ id: newId(), label: '', k: 'wall', ...r, x: Math.max(0, r.x), y: Math.max(0, r.y) }); }); else render(); });
+  }
   if (!i) {
     const keep = e.shiftKey ? new Set(sel) : new Set(), q = el('div'); q.id = 'mq'; world.append(q);
     let b = a;
@@ -100,7 +117,7 @@ world.addEventListener('pointerdown', e => {
   }
   if (e.target.classList.contains('rz')) {
     const o = { ...i }, before = snap();
-    return track(m => { const p = pos(m); i.w = Math.max(20, Math.round((o.w + p.x - a.x) / 5) * 5); i.h = Math.max(20, Math.round((o.h + p.y - a.y) / 5) * 5); place(t, i); fontFit(t, i, i.w, i.h); }, ok => finish(before, ok));
+    return track(m => { const p = pos(m); i.w = Math.max(10, Math.round((o.w + p.x - a.x) / 5) * 5); i.h = Math.max(10, Math.round((o.h + p.y - a.y) / 5) * 5); say(`${metre(i.w)} × ${metre(i.h)} m`); place(t, i); fontFit(t, i, i.w, i.h); }, ok => finish(before, ok));
   }
   // Bấm vào bàn thì chọn cả bàn lẫn ghế quanh bàn.
   const grp = i.round && i.g ? S.items.filter(k => k.g === i.g).map(k => k.id) : [i.id];
@@ -120,6 +137,7 @@ world.addEventListener('pointerdown', e => {
     if (hy) { Object.assign(gy.style, { top: ny - 1 + 'px', left: 0, height: 2 / z + 'px', width: '100%' }); world.append(gy); } else gy.remove();
     const mx = Math.min(...L.map(o => o.x)), my = Math.min(...L.map(o => o.y)); dx = Math.max(dx, -mx); dy = Math.max(dy, -my);
     L.forEach(o => { o.k.x = o.x + dx; o.k.y = o.y + dy; place(dom.get(o.k.id), o.k); });
+    say(`X ${metre(me.k.x)}  Y ${metre(me.k.y)} m`);
   }, ok => { if (!moved && ok && sel.size > 1 && !i.round) sel = new Set([i.id]); finish(before, ok); });
 });
 function finish(before, ok) { if (!ok) S = JSON.parse(before); else if (snap() !== before) { undo.push(before); redo = []; } render(); }
@@ -159,11 +177,13 @@ const codes = () => new Set(S.items.filter(i => i.seat).map(i => canon(i.seat)))
 function add(L) { change(() => { S.items.push(...L); sel = new Set(L.map(i => i.id)); }); const b = bounds(L); vp.scrollTo({ left: (b.x - 40) * z, top: ((b.y + b.b) / 2) * z - vp.clientHeight / 2 }); }
 const rowName = n => { let s = ''; for (n++; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
 const rowNo = s => [...s].reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0) - 1;
+const len = (id, d) => { const v = Number(String($(id).value).replace(',', '.')); return v > 0 && v < 20 ? v : d; };
 const int = (id, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number($(id).value)) || lo));
 $('#addR').onclick = () => {
   const R = int('#rR', 1, 60), N = int('#rN', 1, 100), a = $('#rA').value.trim().toUpperCase(), gaps = $('#rG').value.split(/[^\d]+/).map(Number), b = bounds(), have = codes(), L = [];
+  const dx = Math.max(46, Math.round(len('#rX', .7) * S.m)), dy = Math.max(30, Math.round(len('#rY', .9) * S.m)), aisle = Math.max(0, len('#rW', 1.2)) * S.m;
   if (!/^[A-Z]{1,3}$/.test(a)) return msg('Hàng đầu tiên phải là chữ cái, ví dụ A.');
-  for (let r = 0; r < R; r++) { let x = b.x; for (let n = 1; n <= N; n++) { L.push({ id: newId(), seat: rowName(rowNo(a) + r) + pad(n), x, y: b.b + 40 + r * 56, w: 100, h: 50 }); x += gaps.includes(n) ? 151 : 106; } }
+  for (let r = 0; r < R; r++) { let x = b.x; for (let n = 1; n <= N; n++) { L.push({ id: newId(), seat: rowName(rowNo(a) + r) + pad(n), x, y: b.b + 40 + r * dy, w: Math.min(100, dx - 6), h: Math.min(50, dy - 6) }); x += gaps.includes(n) ? dx + Math.round(aisle) : dx; } }
   const bad = L.find(i => have.has(canon(i.seat)));
   if (bad) return msg(`Ghế ${bad.seat} đã có trong sơ đồ. Đổi "Hàng đầu tiên" sang chữ cái chưa dùng.`);
   msg(''); add(L); $('#rA').value = rowName(rowNo(a) + R);
@@ -183,9 +203,9 @@ $('#addT').onclick = () => {
 };
 function nextCode(like, have) { const m = /^(.*?)(\d+)$/.exec(like); let n = Number(m[2]); do n++; while (have.has(canon(m[1] + n))); const c = m[1] + String(n).padStart(m[2].length, '0'); have.add(canon(c)); return c; }
 document.querySelectorAll('[data-add]').forEach(b => { b.onclick = () => {
-  const k = b.dataset.add, x = Math.round((vp.scrollLeft + vp.clientWidth / 2) / z / 5) * 5 - 50, y = Math.round((vp.scrollTop + vp.clientHeight / 2) / z / 5) * 5 - 25, size = k === 'SÂN KHẤU' ? [700, 80] : k === 'seat' ? [100, 50] : [180, 50];
+  const k = b.dataset.add, kd = b.dataset.k, sz = (b.dataset.s || '').split('x').map(v => Math.round(v * S.m)), x = Math.round((vp.scrollLeft + vp.clientWidth / 2) / z / 5) * 5 - 50, y = Math.round((vp.scrollTop + vp.clientHeight / 2) / z / 5) * 5 - 25, size = k === 'seat' ? [100, 50] : sz.length > 1 ? sz : [180, 50];
   const i = { id: newId(), x: Math.max(0, x), y: Math.max(0, y), w: size[0], h: size[1] };
-  if (k === 'seat') i.seat = nextCode('G00', codes()); else i.label = k;
+  if (k === 'seat') i.seat = nextCode('G00', codes()); else { i.label = k; if (kd) i.k = kd; }
   change(() => { S.items.push(i); sel = new Set([i.id]); });
 }; });
 
@@ -200,7 +220,8 @@ $('#code').onchange = e => {
     msg(''); change(() => { i.seat = c; });
   } else change(() => { i.label = v.slice(0, 80); });
 };
-for (const k of ['w', 'h']) $('#' + k).onchange = e => { const i = picked()[0]; if (i) change(() => { i[k] = Math.max(20, Math.min(5000, Math.round(+e.target.value) || i[k])); }); };
+for (const k of ['w', 'h']) $('#' + k).onchange = e => { const i = picked()[0]; if (i) change(() => { i[k] = Math.max(10, Math.min(20000, Math.round(+e.target.value * S.m) || i[k])); }); };
+$('#turn').onclick = () => { const i = picked()[0]; if (i) change(() => { const cx = i.x + i.w / 2, cy = i.y + i.h / 2; [i.w, i.h] = [i.h, i.w]; i.x = Math.max(0, Math.round(cx - i.w / 2)); i.y = Math.max(0, Math.round(cy - i.h / 2)); i.r = ((i.r || 0) + 1) % 4; }); };
 $('#who').onchange = e => { const i = picked()[0], p = i && sitter(i.id); if (!i) return; if (e.target.value) assign(e.target.value, i.id); else if (p) change(() => { delete S.who[p.email]; }); };
 document.querySelectorAll('[data-al]').forEach(b => { b.onclick = () => change(() => {
   const L = picked(), k = b.dataset.al;
@@ -222,7 +243,44 @@ function duplicate() {
   add(L.map(i => ({ ...i, id: newId(), y: i.y + q.b - q.y + 6, ...(i.g && { g: gs[i.g] = gs[i.g] || newId() }), ...(i.seat && { seat: nextCode(i.seat, have) }) })));
 }
 $('#del').onclick = remove; $('#dup').onclick = duplicate;
-$('#clear').onclick = () => { if (confirm('Xóa toàn bộ ghế và nhãn trên sơ đồ? Có thể bấm Hoàn tác trước khi rời trang.')) change(() => { S.items = []; sel.clear(); $('#rA').value = 'A'; }); };
+$('#clear').onclick = () => { if (confirm('Xóa toàn bộ ghế và nhãn trên sơ đồ? Có thể bấm Hoàn tác trước khi rời trang.')) change(() => { S.items = []; S.cad = null; sel.clear(); $('#rA').value = 'A'; }); };
+
+// ---------- kiểu bản vẽ: thước, phòng, tường ----------
+const KIND = { wall: 'Tường', col: 'Cột', door: 'Cửa', stage: 'Sân khấu', desk: 'Bàn', screen: 'Màn hình' };
+let tool = '';
+function setTool(t) { tool = tool === t ? '' : t; $('#tW').setAttribute('aria-pressed', tool === 'wall'); vp.classList.toggle('draw', !!tool); say(tool ? 'Kéo chuột để vẽ tường. Bấm Esc để thôi.' : ''); }
+$('#tW').onclick = () => setTool('wall');
+const say = t => { $('#hint').textContent = t; };
+$('#addP').onclick = () => {
+  const b = bounds(S.items.filter(i => i.k !== 'wall')), W = Math.round(len2('#pW', 20) * S.m), H = Math.round(len2('#pH', 15) * S.m), T = Math.max(10, Math.round(.2 * S.m)), has = S.items.some(i => i.k !== 'wall');
+  if (has && (W < b.r - b.x || H < b.b - b.y)) return msg(`Phòng nhỏ hơn phần đã bố trí (${metre(b.r - b.x)} × ${metre(b.b - b.y)} m). Nhập kích thước lớn hơn.`);
+  let x = has ? Math.round((b.x + b.r - W) / 2) - T : PAD, y = has ? Math.round((b.y + b.b - H) / 2) - T : PAD; msg('');
+  change(() => {
+    const sx = Math.max(0, PAD / 2 - x), sy = Math.max(0, PAD / 2 - y); for (const i of [...S.items, S.bg, S.cad]) if (i) { i.x += sx; i.y += sy; } x += sx; y += sy;
+    for (const [a, c, w, h] of [[x, y, W + 2 * T, T], [x, y + H + T, W + 2 * T, T], [x, y, T, H + 2 * T], [x + W + T, y, T, H + 2 * T]]) S.items.push({ id: newId(), label: '', k: 'wall', x: a, y: c, w, h });
+  }); fitAll();
+};
+const len2 = (id, d) => { const v = Number(String($(id).value).replace(',', '.')); return v > 1 && v < 200 ? v : d; };
+function rulers() {
+  const step = [.5, 1, 2, 5, 10, 20, 50].find(s => s * S.m * z >= 46) || 100, dpr = devicePixelRatio || 1;
+  for (const [id, h] of [['#rh', 1], ['#rv', 0]]) {
+    const c = $(id), W = c.clientWidth, H = c.clientHeight, x = c.getContext('2d'); if (!W || !H) continue;
+    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H); x.strokeStyle = '#7d93ae'; x.fillStyle = '#3d5474'; x.font = '600 11px Mont,sans-serif'; x.beginPath();
+    const off = h ? vp.scrollLeft : vp.scrollTop, L = h ? W : H, u = step * S.m * z / 5;
+    for (let n = Math.floor(off / u); n * u - off < L; n++) { const p = Math.round(n * u - off) + .5, big = n % 5 === 0, t = big ? 9 : 5; if (h) { x.moveTo(p, H); x.lineTo(p, H - t); if (big) x.fillText(String(+(n / 5 * step).toFixed(1)).replace('.', ','), p + 3, 11); } else { x.moveTo(W, p); x.lineTo(W - t, p); if (big) { x.save(); x.translate(10, p - 3); x.rotate(-Math.PI / 2); x.fillText(String(+(n / 5 * step).toFixed(1)).replace('.', ','), 0, 0); x.restore(); } } }
+    x.stroke();
+  }
+}
+vp.addEventListener('scroll', rulers, { passive: true }); new ResizeObserver(rulers).observe(vp);
+vp.addEventListener('pointermove', e => { const p = pos(e); $('#xy').textContent = `X ${metre(p.x)}   Y ${metre(p.y)} m`; });
+// Khoảng cách hàng mặc định theo các hàng đang có, để hàng thêm vào khớp hàng cũ.
+function rowDefaults() {
+  const seats = S.items.filter(i => i.seat && !i.g), gap = k => { const v = [...new Set(seats.map(i => i[k]))].sort((a, b) => a - b), d = v.slice(1).map((x, n) => x - v[n]).filter(x => x > 20).sort((a, b) => a - b); return d.length ? d[d.length >> 1] / S.m : 0; };
+  const f = (id, v, d) => { $(id).value = (v > .2 && v < 3 ? v : d).toFixed(2).replace('.', ','); }; const last = Math.max(-1, ...S.items.filter(i => /^[A-Z]{1,2}\d/.test(i.seat || '')).map(i => rowNo(/^[A-Z]+/.exec(i.seat)[0]))); $('#rA').value = rowName(last + 1);
+  f('#rX', gap('x'), .7); f('#rY', gap('y'), .9);
+}
+$('#cadD').onclick = () => change(() => { S.cad = null; });
 $('#undo').onclick = () => travel(undo, redo); $('#redo').onclick = () => travel(redo, undo);
 document.addEventListener('keydown', e => {
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox') return;
@@ -230,7 +288,7 @@ document.addEventListener('keydown', e => {
   if (c && k === 's') { e.preventDefault(); return save(); }
   if (c && k === 'z') { e.preventDefault(); return e.shiftKey ? travel(redo, undo) : travel(undo, redo); }
   if (c && k === 'y') { e.preventDefault(); return travel(redo, undo); }
-  if (k === 'escape') { arm = null; sel.clear(); return render(); }
+  if (k === 'escape') { if (tool) setTool(tool); arm = null; sel.clear(); return render(); }
   if (mode !== 'L') return;
   if (c && k === 'a') { e.preventDefault(); sel = new Set(S.items.map(i => i.id)); return render(); }
   if (c && k === 'd') { e.preventDefault(); return duplicate(); }
@@ -238,12 +296,12 @@ document.addEventListener('keydown', e => {
   const d = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
   if (d && sel.size) { e.preventDefault(); const n = e.shiftKey ? 20 : 2; change(() => picked().forEach(i => { i.x = Math.max(0, i.x + d[0] * n); i.y = Math.max(0, i.y + d[1] * n); })); }
 });
-function setMode(m) { mode = m; sel.clear(); arm = null; $('#pL').hidden = m !== 'L'; $('#pP').hidden = m !== 'P'; $('#mL').setAttribute('aria-pressed', m === 'L'); $('#mP').setAttribute('aria-pressed', m === 'P'); render(); }
+function setMode(m) { if (tool) setTool(tool); mode = m; sel.clear(); arm = null; $('#pL').hidden = m !== 'L'; $('#pP').hidden = m !== 'P'; $('#mL').setAttribute('aria-pressed', m === 'L'); $('#mP').setAttribute('aria-pressed', m === 'P'); render(); }
 $('#mL').onclick = () => setMode('L'); $('#mP').onclick = () => setMode('P');
 
 // ---------- ảnh nền ----------
 function bgPanel() { $('#bgC').hidden = !S.bg; if (S.bg) $('#bgW').value = S.bg.w; }
-const render0 = render; render = () => { render0(); bgPanel(); };
+const render0 = render; render = () => { render0(); bgPanel(); $('#cadD').hidden = !S.cad; };
 $('#bgA').onclick = () => $('#bgF').click();
 $('#bgF').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -262,8 +320,8 @@ $('#bgD').onclick = () => change(() => { S.bg = null; $('#bgM').checked = false;
 // ---------- tải, lưu ----------
 async function save() {
   const seat = new Map(S.items.map(i => [i.id, i.seat])), seats = Object.fromEntries(Object.entries(S.who).map(([c, id]) => [c, seat.get(id)])), sent = snap();
-  $('#save').disabled = true; const r = await api('/api/layout', { rev, items: S.items, bg: S.bg, seats }); $('#save').disabled = false;
-  if (r.login) return msg('Phiên đăng nhập đã hết. Mở trang Quản trị ở tab khác, nhập mã PIN rồi bấm Lưu lại.');
+  $('#save').disabled = true; const r = await api('/api/layout', { rev, items: S.items, bg: S.bg, m: S.m, cad: S.cad && { ...S.cad, ...CADS[S.cad.id] }, seats }); $('#save').disabled = false;
+  if (r.login) return msg('Phiên đăng nhập đã hết. Mở trang Quản trị ở tab khác, đăng nhập rồi bấm Lưu lại.');
   if (r.errors) return msg('Chưa lưu được:\n' + r.errors.slice(0, 8).join('\n'));
   if (r.error) return msg(r.error);
   rev = r.rev; saved = sent; render(); msg('Đã lưu. Màn chiếu và điện thoại đã theo sơ đồ mới.', true);
@@ -275,7 +333,8 @@ needAdmin('sodo').then(r => {
   people = r.people; rev = r.rev;
   S.items = r.layout.items.map(i => ({ ...i, x: i.x + PAD, y: i.y + PAD }));
   S.bg = r.layout.bg ? { ...r.layout.bg, x: r.layout.bg.x + PAD, y: r.layout.bg.y + PAD } : null;
+  if (r.layout.m) S.m = r.layout.m;
+  if (r.layout.cad) { const { d, t, ...c } = r.layout.cad; CADS.goc = { d, t }; S.cad = { ...c, id: 'goc', x: c.x + PAD, y: c.y + PAD }; }
   const id = new Map(S.items.filter(i => i.seat).map(i => [i.seat, i.id])); for (const p of people) if (id.has(p.seat)) S.who[p.email] = id.get(p.seat);
-  const last = Math.max(-1, ...S.items.filter(i => /^[A-Z]{1,2}\d/.test(i.seat || '')).map(i => rowNo(/^[A-Z]+/.exec(i.seat)[0]))); $('#rA').value = rowName(last + 1);
-  saved = snap(); render(); fitAll();
+  saved = snap(); rowDefaults(); render(); fitAll();
 });

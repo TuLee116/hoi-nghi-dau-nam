@@ -97,20 +97,31 @@ async function needAdmin(job) {
   return r;
 }
 
+// Loại vật thể; sơ đồ nạp từ Excel chỉ có chữ nên đoán theo chữ.
+const kind = i => i.k || (i.round ? '' : /^(sân khấu|bục)/i.test(i.label) ? 'stage' : /^(bàn lễ tân|lễ tân)/i.test(i.label) ? 'desk' : /^(màn hình|màn led|led)/i.test(i.label) ? 'screen' : '');
+const svgEl = (tag, o) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in o) e.setAttribute(k, o[k]); return e; };
+// Ký hiệu cửa mở như trên bản vẽ: cánh cửa và cung quay.
+function doorSvg(r) { const s = svgEl('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none' }); s.append(svgEl('path', { d: 'M4 96V4A92 92 0 0 1 96 96Z', transform: `rotate(${r * 90} 50 50)` })); return s; }
+// Nét kiến trúc lấy từ bản vẽ AutoCAD.
+function cadSvg(c) {
+  const s = svgEl('svg', { viewBox: `0 0 ${c.w} ${c.h}`, class: 'cad', preserveAspectRatio: 'none' }); s.append(svgEl('path', { d: c.d }));
+  for (const t of c.t || []) { const e = svgEl('text', { x: t.x, y: t.y, 'font-size': t.h, transform: `rotate(${t.r} ${t.x} ${t.y})` }); e.textContent = t.s; s.append(e); }
+  return s;
+}
 // Một ô trên sơ đồ, dùng chung cho màn chiếu, điện thoại và trang thiết kế.
 function mapItem(i, p, names = true) {
-  const d = el('div', i.seat ? 'seat' + (p ? (p.at ? ' on' : '') : ' free') : 'lab' + (i.round ? ' round' : ''));
+  const k = !i.seat && kind(i), d = el('div', i.seat ? 'seat' + (p ? (p.at ? ' on' : '') : ' free') : 'lab' + (i.round ? ' round' : k ? ' k-' + k : ''));
   if (i.seat) {
     d.dataset.seat = i.seat; d.append(el('b', '', i.seat));
     if (p && names) { d.append(el('span', '', p.name)); d.title = `${p.name}${p.dept ? ' - ' + p.dept : ''}`; }
-  } else d.textContent = i.label;
+  } else if (k === 'door') { d.append(doorSvg(i.r || 0), el('span', '', i.label)); } else if (k !== 'wall' && k !== 'col') d.append(el('span', '', i.label));
   return d;
 }
 // Cỡ chữ theo kích thước thật của ô (px).
 function fontFit(d, i, w, h, names = true) {
   const cl = (a, x, b) => Math.max(a, Math.min(x, b)) + 'px';
   d.style.setProperty('--fs-code', names ? cl(5, Math.min(w * .2, h * .25), 30) : cl(6, Math.min(w * .3, h * .5, w / Math.max(3, (i.seat || '').length) * 1.35), 24));
-  d.style.setProperty('--fs-name', cl(5, Math.min(w * .135, h * .235), 26));
+  d.style.setProperty('--fs-name', cl(5, Math.min(w * .12, h * .235), 26));
   d.style.setProperty('--fs-lab', cl(7, Math.min(h * (i.round ? .22 : .5), w / Math.max(4, (i.label || '').length) * 1.35), 34));
 }
 
@@ -118,6 +129,7 @@ function drawMap(box, layout, people, { names = true, phone = false } = {}) {
   const bySeat = new Map(people.filter(p => p.seat).map(p => [p.seat, p])), byId = new Map(), all = [];
   const inner = el('div', 'map'); box.replaceChildren(inner);
   const { w: W, h: H } = layout, seats = layout.items.filter(i => i.seat);
+  if (layout.cad) { const c = layout.cad, s = cadSvg(c); Object.assign(s.style, { left: c.x / W * 100 + '%', top: c.y / H * 100 + '%', width: c.w / W * 100 + '%', height: c.h / H * 100 + '%' }); inner.append(s); }
   for (const i of layout.items) {
     const p = i.seat && bySeat.get(i.seat), d = mapItem(i, p, names);
     Object.assign(d.style, { left: i.x / W * 100 + '%', top: i.y / H * 100 + '%', width: i.w / W * 100 + '%', height: i.h / H * 100 + '%' });
@@ -125,11 +137,11 @@ function drawMap(box, layout, people, { names = true, phone = false } = {}) {
     inner.append(d); all.push([d, i]);
   }
   // Sơ đồ thẳng hàng được kéo giãn cho đầy màn hình; có bàn tròn thì giữ đúng tỷ lệ.
-  const round = layout.items.some(i => i.round);
+  const round = !!layout.cad || layout.items.some(i => i.round || i.k === 'wall');
   const fit = () => {
     let sx, sy;
     if (phone) {
-      sx = Math.max(box.parentElement.clientWidth / W, Math.max(...seats.map(i => (i.seat.length > 4 ? 38 : 26) / i.w)));
+      sx = Math.max(box.parentElement.clientWidth / W, Math.max(...seats.map(i => Math.max((i.seat.length > 4 ? 38 : 26) / i.w, round ? 17 / i.h : 0))));
       sy = round ? sx : sx * 2;
     } else {
       const bw = box.clientWidth / W, bh = box.clientHeight / H;
