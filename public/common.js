@@ -34,14 +34,14 @@ async function needLogin(url) {
       if (n) n.value = localStorage.getItem('ten') || '';
       m.className = 'err'; m.setAttribute('role', 'alert'); f.append(m, b);
       const rest = [...document.body.children]; rest.forEach(x => { x.dataset.h = x.hidden ? 1 : ''; x.hidden = true; });
-      document.body.append(f); c.focus();
+      document.body.append(f); document.body.classList.add('gate'); c.focus();
       f.onsubmit = async e => {
         e.preventDefault(); b.disabled = true;
         const r = await api('/api/login', { code: c.value, name: n ? n.value : '' }); b.disabled = false;
         if (r.error) { m.textContent = r.error; c.select(); return; }
         if (admin && r.role !== 'admin') { m.textContent = 'Đây là mã của người quét, không mở được trang quản trị.'; return; }
         if (n) localStorage.setItem('ten', n.value.trim());
-        f.remove(); rest.forEach(x => { x.hidden = !!x.dataset.h; }); done();
+        f.remove(); document.body.classList.remove('gate'); rest.forEach(x => { x.hidden = !!x.dataset.h; }); done();
       };
     });
   }

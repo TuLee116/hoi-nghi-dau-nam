@@ -5,7 +5,7 @@ h1{font-size:18px;line-height:1.3}section{margin-top:22px;display:grid;grid-temp
 h2{font-size:24px;line-height:1.25;text-wrap:balance}label{font-weight:600;display:grid;gap:6px}
 input{min-height:56px;font-size:18px}button{min-height:56px;font-size:18px;width:100%;white-space:normal}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);padding:20px;text-align:center}.card b{display:block;font-size:27px;line-height:1.25;overflow-wrap:anywhere}
-.card b{font-weight:800}.card.on{background:var(--navy);border:2px solid var(--champ);color:#fff}.card.on #dt{color:var(--champ);font-weight:600}.card strong{display:block;font-size:60px;line-height:1.15;font-weight:800;color:var(--lamp)}
+.card b{font-weight:800}.card.on{background:var(--mesh),var(--grad) padding-box,var(--gold) border-box;border:3px solid transparent;color:#fff}.card.on #dt{color:var(--champ);font-weight:600}.card strong{display:block;font-size:60px;line-height:1.15;font-weight:800}
 #err{color:var(--bad);font-weight:600}#err:empty{display:none}#wrap{overflow-x:auto;padding:5px}
 </style></head><body>
 <header class="hd"><div class="in"><img class="logo" src="/logo" alt="" onerror="this.remove()"><div class="tt"><p class="mut" id="company"></p><h1 id="title">Điểm danh hội nghị</h1></div></div></header><main>
@@ -15,7 +15,7 @@ input{min-height:56px;font-size:18px}button{min-height:56px;font-size:18px;width
 <button class="main" id="go">Tiếp tục</button></section></form>
 <section id="who" hidden><h2>Có phải bạn không?</h2><div class="card"><b id="wn"></b><span class="mut" id="wd"></span></div><button class="main" id="yes">Đúng là tôi, điểm danh</button><button id="no">Không phải, nhập lại</button></section>
 <p id="err" role="alert" style="margin-top:14px"></p>
-<section id="done" hidden><div class="card on" role="status"><p id="dt"></p><b id="dn"></b><span id="dd"></span><p style="margin-top:10px">Ghế của bạn</p><strong id="ds"></strong></div><div id="mapbox"><p class="mut">Ô viền xanh là chỗ của bạn. Vuốt ngang để xem cả hội trường.</p><div id="wrap"><div id="map"></div></div></div></section></main>
+<section id="done" hidden><div class="card on" role="status"><p id="dt"></p><b id="dn"></b><span id="dd"></span><p style="margin-top:10px">Ghế của bạn</p><strong id="ds" class="goldtx"></strong></div><div id="mapbox"><p class="mut">Ô viền xanh là chỗ của bạn. Vuốt ngang để xem cả hội trường.</p><div id="wrap"><div id="map"></div></div></div></section></main>
 <script src="/common.js"></script><script>
 if (location.pathname !== '/d') history.replaceState(null, '', '/d');
 let gps = false, pos = null, email = '';

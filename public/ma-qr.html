@@ -1,17 +1,17 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mã QR điểm danh ở sảnh</title>
 <link rel="stylesheet" href="/common.css"><style>
-body{height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5vw;padding:4vh 5vw;background:#0a1a3c;color:#fff}.login{justify-self:center;grid-column:1/-1}
-#q{width:min(80vh,46vw)}#code{aspect-ratio:1;background:#fff;color:var(--navy);border:clamp(5px,.6vw,12px) solid var(--champ);border-radius:22px;overflow:hidden;display:grid;place-items:center;text-align:center;font-size:clamp(20px,2.4vw,44px);font-weight:600;padding:0}
+body{height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5vw;padding:4vh 5vw;background:var(--mesh),var(--deep) fixed;color:#fff}.login{justify-self:center;grid-column:1/-1}
+#q{width:min(80vh,46vw)}#code{aspect-ratio:1;background:linear-gradient(#fff,#fff) padding-box,var(--gold) border-box;color:var(--navy);border:clamp(6px,.7vw,14px) solid transparent;border-radius:24px;overflow:hidden;display:grid;place-items:center;text-align:center;font-size:clamp(20px,2.4vw,44px);font-weight:600;padding:0}
 #code img{width:100%;height:100%;display:block}#code p{padding:24px}
-#bar{height:10px;border-radius:5px;background:#203a70;margin-top:14px;overflow:hidden}#bar i{display:block;height:100%;background:var(--champ);transform-origin:left}
-#t{min-width:0}.logo{height:clamp(52px,6vw,120px);margin-bottom:3vh}#company{color:var(--champ);font-weight:600;font-size:clamp(15px,1.5vw,30px)}h1{font-size:clamp(24px,3vw,62px);line-height:1.18;font-weight:800;text-wrap:balance}
+#bar{height:10px;border-radius:5px;background:rgba(255,255,255,.16);margin-top:14px;overflow:hidden}#bar i{display:block;height:100%;background:var(--gold);transform-origin:left}
+#t{min-width:0}.logo{height:clamp(52px,6vw,120px);margin-bottom:3vh}#company{color:#cfe3ea;font-weight:600;font-size:clamp(15px,1.5vw,30px)}h1{font-size:clamp(24px,3vw,62px);line-height:1.18;font-weight:800;text-wrap:balance}
 ol{margin:4vh 0;padding:0;list-style:none;display:grid;gap:2vh;font-size:clamp(18px,2.1vw,42px);line-height:1.3;counter-reset:n}
-li{counter-increment:n;display:grid;grid-template-columns:auto 1fr;gap:.7em;align-items:start}li:before{content:counter(n);font-weight:800;font-size:.8em;width:1.8em;height:1.8em;border-radius:50%;display:grid;place-items:center;background:var(--champ);color:var(--navy)}
-#n{color:#c5d2e8;font-size:clamp(16px,1.6vw,32px);font-variant-numeric:tabular-nums}
+li{counter-increment:n;display:grid;grid-template-columns:auto 1fr;gap:.7em;align-items:start}li:before{content:counter(n);font-weight:800;font-size:.8em;width:1.8em;height:1.8em;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--navy)}
+#n{color:#cfe3ea;font-size:clamp(16px,1.6vw,32px);font-variant-numeric:tabular-nums}
 @media(max-aspect-ratio:1/1){body{grid-template-columns:1fr;justify-items:center;align-content:center;gap:3vh}#q{width:min(84vw,56vh)}ol{margin:2vh 0}#t{width:100%}}
 </style></head><body>
 <div id="q"><div id="code" role="status"><p>Đang tải…</p></div><div id="bar"><i></i></div></div>
-<div id="t"><img class="logo" src="/logo" alt="" onerror="this.remove()"><p class="mut" id="company"></p><h1 id="title"></h1><ol><li>Mở Camera điện thoại, quét mã bên cạnh</li><li>Nhập email và xác nhận tên của mình</li><li>Xem số ghế rồi vào chỗ ngồi</li></ol><p class="mut" id="n"></p></div>
+<div id="t"><img class="logo" src="/logo" alt="" onerror="this.remove()"><p class="mut" id="company"></p><h1 id="title" class="goldtx"></h1><ol><li>Mở Camera điện thoại, quét mã bên cạnh</li><li>Nhập email và xác nhận tên của mình</li><li>Xem số ghế rồi vào chỗ ngồi</li></ol><p class="mut" id="n"></p></div>
 <script src="/common.js"></script><script>
 let until = 0, img = null, anim;
 const say = t => { img = null; $('#code').replaceChildren(el('p', '', t)); if (anim) anim.cancel(); };
