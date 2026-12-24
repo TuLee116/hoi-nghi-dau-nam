@@ -4,7 +4,7 @@
 :root{--ink:#0f1f3d;--mut:#53657e;--line:#dce4ef;--bg:#f7f9fc;--card:#fff;--navy:#0b1f45;--navy2:#1c3f74;--blue:#1d5fae;--teal:#14a8a0;--soft:#eaf6f7;
 --champ:#ecd5a0;--champ2:#fbf3df;--champ3:#c99b3f;--champink:#6b4d10;--lamp:#f0d08a;--lampink:#0b1f45;--ok:#0b6f66;--okbg:#dff5f1;--bad:#b3262f;--badbg:#fdecec;--warn:#6b4d10;--warnbg:#fdf4dd;
 --grad:linear-gradient(110deg,#0b1f45 0%,#1c3f74 52%,#0c7a7a 100%);--deep:linear-gradient(125deg,#06142d 0%,#0b2a55 50%,#0c6068 100%);--gold:linear-gradient(135deg,#fbeec9 0%,#ecd196 45%,#d4a549 100%);--goldline:linear-gradient(90deg,#14a8a0,#ecd5a0 45%,#d4a549);
---mesh:linear-gradient(rgba(146,214,232,.07) 1px,transparent 1px) 0 0/30px 30px,linear-gradient(90deg,rgba(146,214,232,.07) 1px,transparent 1px) 0 0/30px 30px;
+--mesh:radial-gradient(70% 120% at 88% 0,rgba(94,226,214,.2),transparent 62%),radial-gradient(60% 110% at 6% 100%,rgba(92,150,230,.18),transparent 65%);
 --sh:0 1px 2px rgba(11,31,69,.05),0 14px 34px -22px rgba(11,31,69,.3)}
 *{box-sizing:border-box}
 body{margin:0;font:500 16px/1.55 Mont,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg) radial-gradient(rgba(18,53,107,.075) 1px,transparent 1px) 0 0/22px 22px;-webkit-font-smoothing:antialiased}
