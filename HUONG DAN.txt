@@ -1,5 +1,25 @@
 ﻿HỆ THỐNG ĐIỂM DANH QR - HƯỚNG DẪN
 
+CÁCH VẬN HÀNH CHÍNH: CBNV TỰ ĐIỂM DANH
+- Màn hình ở sảnh chiếu mã QR, đổi mỗi 10 giây. Mã vừa đổi vẫn được nhận thêm 20 giây.
+- CBNV quét bằng ứng dụng Camera, nhập email, bấm "Đúng là tôi, điểm danh", rồi thấy số ghế và sơ đồ.
+  Ghế sáng lên trên màn chiếu. Quét kịp là có 5 phút để điền, mã trên màn hình đổi cũng không ảnh hưởng.
+- Mỗi điện thoại chỉ điểm danh cho một người, mỗi email một lần. Quét lại sau đó vẫn xem được ghế của mình.
+- Người không có điện thoại, quên email, bị báo đã điểm danh: qua bàn lễ tân, lễ tân bấm "Nhập tay".
+- Cách này không cần in thẻ QR. Thẻ QR từng người vẫn dùng được nếu muốn lễ tân quét.
+
+MÀN HÌNH QR Ở SẢNH
+1. Trang Quản trị, mục "CBNV tự điểm danh": bấm "Chép link màn hình QR", mở link trên máy nối màn hình, bấm F11.
+   Có thể mở trên nhiều màn hình cùng lúc. Link có quyền lễ tân nên không gửi cho CBNV.
+2. Tắt chế độ tự tắt màn hình của máy. Đặt các màn hình cách xa nhau để khách không dồn một chỗ.
+
+KHOANH VÙNG GPS (không bắt buộc, chỉ dùng được khi chạy trên Railway)
+1. Trên Google Maps, bấm chuột phải vào hội trường, bấm dòng tọa độ để chép.
+2. Trang Quản trị, mục "Khoanh vùng GPS": dán tọa độ, để bán kính 200 đến 300 m, tích ô bật, bấm Lưu.
+3. Đến hội trường trước, đứng trong sảnh và trong phòng thử bằng vài điện thoại. Nhiều máy bị chặn thì
+   tăng bán kính hoặc tắt đi, thay đổi có hiệu lực ngay.
+Hệ thống không lưu vị trí của CBNV. Người cố ý giả vị trí trên điện thoại vẫn có thể qua được.
+
 CHUẨN BỊ (trước hội nghị)
 1. Bấm đúp "CHAY HE THONG.bat". Trang Quản trị tự mở. Không đóng cửa sổ đen trong lúc sử dụng.
    Lần đầu Windows hỏi về tường lửa: chọn Cho phép (Allow) cho loại mạng của wifi đang dùng.
@@ -16,7 +36,7 @@ CHUẨN BỊ (trước hội nghị)
    - Bấm "Lưu sơ đồ" thì màn chiếu và điện thoại mới đổi theo. Nên chốt chỗ ngồi trước khi in thẻ.
 4. Chốt địa chỉ máy chủ TRƯỚC KHI IN: tại hội trường, đặt IP tĩnh cho máy chủ trên bộ phát wifi
    sẽ dùng, chọn đúng địa chỉ đó trong "Địa chỉ máy chủ ghi trong mã QR", bấm "Lưu thông tin".
-5. Bấm "In thẻ QR" (8 thẻ mỗi trang A4) hoặc "Tải ảnh QR từng người" (file nén) để gửi qua Zalo.
+5. (Chỉ khi dùng thẻ QR) Bấm "In thẻ QR" (8 thẻ mỗi trang A4) hoặc "Tải ảnh QR từng người" (file nén) để gửi qua Zalo.
    Mỗi CBNV có một mã riêng. CBNV mở mã của mình chỉ xem được số ghế, không tự điểm danh được.
 6. Trang Quản trị, mục "Người được phân công quét": gõ tên lễ tân (không bắt buộc), rồi cho người đó
    dùng điện thoại quét mã hiện ra, hoặc bấm "Chép link cho lễ tân" để gửi riêng.
@@ -24,8 +44,8 @@ CHUẨN BỊ (trước hội nghị)
 
 NGÀY HỘI NGHỊ
 1. Trang Quản trị: bấm "Mở điểm danh".
-2. Laptop nối máy chiếu: đăng nhập trang Quản trị, mở "Màn chiếu sơ đồ", bấm F11.
-3. Lễ tân mở trang quét, camera tự bật (lần đầu bấm Cho phép dùng camera):
+2. Mở màn hình QR ở sảnh. Laptop nối máy chiếu trong hội trường: đăng nhập trang Quản trị, mở "Màn chiếu sơ đồ", bấm F11.
+3. Bàn lễ tân hỗ trợ người gặp trục trặc: mở trang quét, camera tự bật (lần đầu bấm Cho phép dùng camera):
    - Đưa mã của khách vào khung hình. Hệ thống ghi nhận ngay, ghế sáng lên trên màn chiếu.
    - Lễ tân đọc tên, số ghế trên màn hình và hỏi khách để xác nhận.
    - Đúng: quét người tiếp theo, không cần bấm gì.
@@ -51,7 +71,7 @@ CHẠY TRÊN RAILWAY (không cần mang máy chủ tới hội trường)
    Chưa có biến này thì hệ thống không khởi động.
 3. Gắn một Volume vào dịch vụ, mount path: /data. Không có Volume thì dữ liệu mất mỗi lần cập nhật.
 4. Mục Settings, phần Networking: tạo tên miền (Generate Domain), rồi deploy lại.
-5. Mở tên miền đó, đăng nhập bằng ADMIN_PASSWORD, nạp danh sách, thiết kế sơ đồ, rồi mới in thẻ.
+5. Mở tên miền đó, đăng nhập bằng ADMIN_PASSWORD, nạp danh sách, thiết kế sơ đồ, rồi mới in thẻ (nếu dùng).
    Đổi tên miền sau khi in: quét điểm danh vẫn được, nhưng CBNV không mở được trang xem ghế.
 6. Chỉ chạy một bản (1 replica). Không cập nhật mã nguồn trong lúc hội nghị vì hệ thống sẽ
    ngắt một lúc khi khởi động lại.

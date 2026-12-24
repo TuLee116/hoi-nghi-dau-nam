@@ -1,0 +1,65 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Điểm danh hội nghị</title>
+<link rel="stylesheet" href="/common.css"><style>
+/* Dùng chữ có sẵn trên máy để trang mở nhanh khi mạng đông người. */
+body{max-width:520px;margin:auto;padding:20px 16px 40px;font-family:system-ui,"Segoe UI",Roboto,sans-serif}
+h1{font-size:18px;line-height:1.35}section{margin-top:22px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+h2{font-size:24px;line-height:1.25;text-wrap:balance}label{font-weight:600;display:grid;gap:6px}
+input{min-height:56px;font-size:18px}button{min-height:56px;font-size:18px;width:100%;white-space:normal}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;text-align:center}.card b{display:block;font-size:27px;line-height:1.25;overflow-wrap:anywhere}
+.card.on{background:var(--lamp);border-color:var(--lamp);color:#2b1d00}.card strong{display:block;font-size:52px;line-height:1.15;font-weight:800}
+#err{color:var(--bad);font-weight:600}#err:empty{display:none}#wrap{overflow-x:auto;padding:5px}
+</style></head><body>
+<p class="mut" id="company"></p><h1 id="title"></h1>
+<section id="info"><h2 id="ih">Đang tải…</h2><p id="ip"></p><button id="again" hidden>Thử lại</button></section>
+<form id="ask" hidden><section><h2>Điểm danh</h2><label>Email của bạn trong danh sách mời<input id="email" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required></label>
+<p class="mut" id="gp" hidden>Khi bấm Tiếp tục, điện thoại sẽ hỏi quyền vị trí. Chọn Cho phép. Vị trí chỉ dùng để kiểm tra bạn đang ở hội nghị, không được lưu lại.</p>
+<button class="main" id="go">Tiếp tục</button></section></form>
+<section id="who" hidden><h2>Có phải bạn không?</h2><div class="card"><b id="wn"></b><span class="mut" id="wd"></span></div><button class="main" id="yes">Đúng là tôi, điểm danh</button><button id="no">Không phải, nhập lại</button></section>
+<p id="err" role="alert" style="margin-top:14px"></p>
+<section id="done" hidden><div class="card on" role="status"><p id="dt"></p><b id="dn"></b><span id="dd"></span><p style="margin-top:10px">Ghế của bạn</p><strong id="ds"></strong></div><div id="mapbox"><p class="mut">Ô viền xanh là chỗ của bạn. Vuốt ngang để xem cả hội trường.</p><div id="wrap"><div id="map"></div></div></div></section>
+<script src="/common.js"></script><script>
+if (location.pathname !== '/d') history.replaceState(null, '', '/d');
+let gps = false, pos = null, email = '';
+const only = id => { for (const s of ['info', 'ask', 'who', 'done']) $('#' + s).hidden = s !== id; };
+const info = (h, p, again) => { only('info'); $('#ih').textContent = h; $('#ip').textContent = p; $('#again').hidden = !again; };
+function show(r) {
+  $('#err').textContent = '';
+  if (r.title) { $('#company').textContent = r.company; $('#title').textContent = r.title; }
+  if (r.state === 'expired') return info('Mã đã hết hạn', 'Quét lại mã đang hiện trên màn hình ở sảnh bằng ứng dụng Camera. Quét kịp là có 5 phút để điền.');
+  if (r.state === 'closed') return info('Chưa mở điểm danh', 'Vui lòng chờ Ban tổ chức, rồi quét lại mã trên màn hình.');
+  if (r.state === 'ready') { gps = r.gps; $('#gp').hidden = !gps; only('ask'); return; }
+  if (r.state === 'done') {
+    const p = r.person; only('done');
+    $('#dt').textContent = `Đã điểm danh lúc ${hhmm(p.at)}`; $('#dn').textContent = p.name; $('#dd').textContent = [p.dept, p.role].filter(Boolean).join(', ');
+    $('#ds').textContent = p.seat || 'Hỏi lễ tân'; $('#mapbox').hidden = !p.seat;
+    if (p.seat) {
+      drawMap($('#map'), r.layout, [{ id: 0, name: p.name, seat: p.seat, at: p.at }], { names: false, phone: true });
+      document.querySelectorAll('.free').forEach(x => x.classList.remove('free'));
+      const me = [...document.querySelectorAll('.seat')].find(x => x.dataset.seat === p.seat);
+      if (me) { me.classList.add('me'); const w = $('#wrap'); w.scrollLeft = me.offsetLeft - w.clientWidth / 2; }
+    }
+    return scrollTo(0, 0);
+  }
+  $('#err').textContent = r.error || 'Có lỗi, vui lòng thử lại.';
+}
+const where = () => new Promise((ok, no) => {
+  if (!navigator.geolocation) return no(new Error('Trình duyệt này không lấy được vị trí. Quét lại mã bằng ứng dụng Camera, hoặc đến bàn lễ tân.'));
+  navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }),
+    e => no(new Error(e.code === 1 ? 'Chưa có quyền vị trí. Bật vị trí và cho phép trình duyệt dùng, rồi bấm Tiếp tục. Nếu mở từ Zalo, hãy quét lại bằng ứng dụng Camera. Không được thì đến bàn lễ tân.' : 'Chưa lấy được vị trí. Bật định vị trên điện thoại rồi thử lại, hoặc đến bàn lễ tân.')),
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+});
+$('#ask').onsubmit = async e => {
+  e.preventDefault(); const b = $('#go'); b.disabled = true; $('#err').textContent = ''; email = $('#email').value.trim();
+  try {
+    if (gps) { b.textContent = 'Đang lấy vị trí…'; pos = await where(); }
+    b.textContent = 'Đang tìm…';
+    const r = await api('/api/d/tim', { email, pos });
+    if (r.name) { $('#wn').textContent = r.name; $('#wd').textContent = [r.dept, r.role].filter(Boolean).join(', '); only('who'); } else show(r);
+  } catch (x) { $('#err').textContent = x.message; }
+  b.disabled = false; b.textContent = 'Tiếp tục';
+};
+$('#yes').onclick = async () => { const b = $('#yes'); b.disabled = true; $('#err').textContent = ''; show(await api('/api/d/xac-nhan', { email, pos })); b.disabled = false; };
+$('#no').onclick = () => { $('#err').textContent = ''; only('ask'); $('#email').select(); };
+const load = async () => { const r = await api('/api/d'); if (r.offline) info('Chưa kết nối được', 'Kiểm tra 4G hoặc wifi rồi thử lại.', true); else show(r); };
+$('#again').onclick = load; load();
+</script></body></html>

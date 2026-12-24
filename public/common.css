@@ -29,6 +29,7 @@ input,select{min-height:42px;padding:8px 12px;border:1px solid var(--line);borde
 .seat{border:1.5px solid var(--seatline,#b9c2d3);background:var(--seatbg,#fff);color:var(--seatink,#4a5674);line-height:1.12;padding:2px}
 .seat b{white-space:nowrap;font-weight:600;font-size:var(--fs-code,13px)}
 .seat span{font-size:var(--fs-name,11px);max-width:100%;overflow-wrap:anywhere}
+.map.small .seat span{display:none}.map.small .seat{padding:0;border-width:1px;border-radius:4px}
 .seat.free{border-style:dashed;opacity:.55}
 .seat.on{background:var(--lamp);border-color:var(--lamp);color:#2b1d00}
 .seat.me,.seat.hit{outline:4px solid var(--hit,#1f57d6);outline-offset:1px;z-index:2}

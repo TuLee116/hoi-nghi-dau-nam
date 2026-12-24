@@ -8,13 +8,14 @@ nav{display:flex;gap:8px;flex-wrap:wrap}
 .gate .big{font-size:32px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px}@media(max-width:860px){.g{grid-template-columns:1fr}}
 .p{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:grid;gap:10px;align-content:start}h2{font-size:17px}.b{display:flex;gap:8px;flex-wrap:wrap}
+.sub{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
 .lt{display:flex;gap:10px;margin:10px 0;align-items:center;flex-wrap:wrap}.lt input{flex:1;min-width:200px}.lt select{width:auto}
 .tb{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #e8ebf1;white-space:nowrap}th{background:#eef1f7}td button{min-height:34px;padding:4px 10px;font-size:14px}
 .ck{display:flex;gap:10px;align-items:center}.ck input{width:20px;min-height:20px;margin:0}
 .lnk{display:flex;gap:14px;align-items:center}.lnk img{width:150px;height:150px;border:1px solid var(--line);border-radius:8px;flex:none}
 .y{color:var(--ok);font-weight:600}
 </style></head><body><div class="w">
-<div class="top"><div><p class="mut" id="company"></p><h1 id="title"></h1></div><nav><a class="btn" href="/thiet-ke">Thiết kế sơ đồ</a><a class="btn" href="/man-hinh" target="_blank">Màn chiếu sơ đồ</a><a class="btn" href="/quet" target="_blank">Quét điểm danh</a><a class="btn" href="/the" target="_blank">In thẻ QR</a></nav></div>
+<div class="top"><div><p class="mut" id="company"></p><h1 id="title"></h1></div><nav><a class="btn" href="/thiet-ke">Thiết kế sơ đồ</a><a class="btn" href="/man-hinh" target="_blank">Màn chiếu sơ đồ</a><a class="btn" href="/ma-qr" target="_blank">Mã QR ở sảnh</a><a class="btn" href="/quet" target="_blank">Quét điểm danh</a><a class="btn" href="/the" target="_blank">In thẻ QR</a></nav></div>
 <p class="note" id="sample" hidden>Đang dùng dữ liệu mẫu. Tải file mẫu, thay bằng danh sách và sơ đồ thật rồi nạp lại.</p>
 <p class="note bad" id="ipw" hidden></p><p class="note bad" id="vol" hidden>Chưa gắn Volume trên Railway: dữ liệu sẽ mất khi cập nhật hoặc khởi động lại. Gắn Volume trước khi nạp danh sách thật.</p><div id="msg" role="status"></div>
 <div class="gate"><div><p class="big" id="n"></p><p class="mut" id="n2"></p></div><div><b id="os"></b><p class="mut" id="od"></p></div><button class="main" id="open"></button></div>
@@ -25,11 +26,18 @@ nav{display:flex;gap:8px;flex-wrap:wrap}
 <h2 style="margin-top:8px">Người được phân công quét</h2><p class="mut">Lễ tân dùng điện thoại quét mã dưới đây một lần là vào thẳng trang quét. Chỉ đưa cho người được phân công.</p>
 <label>Tên người quét (không bắt buộc)<input id="ten" maxlength="60" autocomplete="off"></label>
 <div class="lnk"><img id="lqr" alt="Mã mở trang quét cho lễ tân"><div class="b"><button id="cp">Chép link cho lễ tân</button><button id="nsc">Hủy link cũ, tạo link mới</button></div></div></section>
-<form class="p" id="set"><h2>Thông tin hội nghị</h2><label>Đơn vị<input name="company"></label><label>Tên hội nghị<input name="title"></label><label id="hostL">Địa chỉ máy chủ ghi trong mã QR<select name="host"></select></label><p class="mut" id="hint"></p><div><button>Lưu thông tin</button></div></form></div>
+<div class="p"><h2>CBNV tự điểm danh</h2><p class="mut">Mở "Mã QR ở sảnh" trên màn hình đặt ở lối vào. Mã đổi mỗi 10 giây; CBNV quét, nhập email, xác nhận rồi thấy ghế của mình.</p>
+<div class="b"><button id="cpq">Chép link màn hình QR</button></div>
+<form id="gps" class="sub"><h2>Khoanh vùng GPS</h2><label class="ck"><input type="checkbox" name="on"> Chỉ nhận người đang ở khu vực hội nghị</label>
+<label>Tọa độ hội trường<input name="at" placeholder="10.776889, 106.700806" autocomplete="off"></label><p class="mut">Trên Google Maps, bấm chuột phải vào hội trường rồi bấm dòng tọa độ để chép.</p>
+<label>Bán kính (m)<input name="r" type="number" min="50" max="5000" step="10"></label><p class="mut" id="gn"></p><div class="b"><button>Lưu vùng GPS</button><button type="button" id="here">Lấy vị trí máy này</button></div></form>
+<form id="set" class="sub"><h2>Thông tin hội nghị</h2><label>Đơn vị<input name="company"></label><label>Tên hội nghị<input name="title"></label><label id="hostL">Địa chỉ máy chủ ghi trong mã QR<select name="host"></select></label><p class="mut" id="hint"></p><div><button>Lưu thông tin</button></div></form></div></div>
 <h2>Danh sách CBNV</h2><div class="lt"><input id="q" type="search" placeholder="Tìm tên, email, phòng ban, ghế" aria-label="Tìm trong danh sách"><select id="flt" aria-label="Lọc trạng thái"><option value="">Tất cả</option><option value="1">Có mặt</option><option value="0">Chưa đến</option></select></div>
 <div class="tb"><table><thead><tr><th>Email<th>Họ tên<th>Phòng ban<th>Ghế<th>Trạng thái<th></tr></thead><tbody id="tb"></tbody></table></div>
 </div><script src="/common.js"></script><script>
-let D;
+let D, lat;
+// Nhiều người điểm danh cùng lúc thì gộp lại, vẽ bảng tối đa mỗi giây một lần.
+const later = () => { lat = lat || setTimeout(() => { lat = 0; stats(); table(); }, 1000); };
 function msg(t, bad, items) { const m = $('#msg'); m.replaceChildren(); if (!t) return; const d = el('div', 'note' + (bad ? ' bad' : ''), t); if (items) { const u = el('ul'); items.slice(0, 15).forEach(x => u.append(el('li', '', x))); if (items.length > 15) u.append(el('li', '', `… và ${items.length - 15} lỗi khác`)); d.append(u); } m.append(d); }
 function stats() { const n = D.people.filter(p => p.at).length; $('#n').textContent = `${n} / ${D.people.length}`; $('#n2').textContent = `có mặt, sơ đồ có ${D.seats} ghế`; }
 function table() {
@@ -46,12 +54,22 @@ async function load() {
   const r = await api('/api/admin'); if (!r.people) return; const first = !D; D = r; if (first || D.layout.free) $('#keep').checked = !!D.layout.free; const s = D.settings;
   $('#company').textContent = s.company; $('#title').textContent = s.title; link(); $('#hostL').hidden = D.online; $('#vol').hidden = !D.volatile;
   $('#hint').textContent = D.online ? `Mã QR dùng địa chỉ ${D.base}` : `Chốt địa chỉ này trước khi in thẻ. Mã quản trị cho máy khác: ${s.adminCode}`; $('#sample').hidden = !s.sample;
-  $('#os').textContent = s.open ? 'Điểm danh đang mở' : 'Điểm danh đang đóng'; $('#od').textContent = s.open ? 'Người được phân công quét mã của CBNV là ghi nhận.' : 'Quét mã lúc này chưa được ghi nhận.'; $('#open').textContent = s.open ? 'Đóng điểm danh' : 'Mở điểm danh';
+  $('#os').textContent = s.open ? 'Điểm danh đang mở' : 'Điểm danh đang đóng'; $('#od').textContent = s.open ? 'CBNV quét mã ở sảnh và nhập email, hoặc lễ tân quét thẻ.' : 'Quét mã lúc này chưa được ghi nhận.'; $('#open').textContent = s.open ? 'Đóng điểm danh' : 'Mở điểm danh';
   const lost = !D.online && s.host && !D.ips.includes(s.host) && /^[\d.]+$/.test(s.host); $('#ipw').hidden = !lost;
   if (lost) $('#ipw').textContent = `Địa chỉ ${s.host} trong mã QR không còn là địa chỉ của máy này (hiện tại: ${D.ips.join(', ') || 'chưa có mạng'}). CBNV sẽ không mở được trang xem vị trí ngồi. Quét điểm danh vẫn dùng được.`;
   if (first || !$('#set').contains(document.activeElement)) { const f = $('#set'); f.company.value = s.company; f.title.value = s.title; f.host.replaceChildren(new Option(`Tự động (${D.ips[0] || 'chưa có mạng'})`, '')); for (const h of new Set([...D.ips, s.host].filter(Boolean))) f.host.append(new Option(h, h)); f.host.value = s.host; }
+  if (first || !$('#gps').contains(document.activeElement)) { const f = $('#gps'), g = s.gps || {}; f.on.checked = !!g.on; f.at.value = Number.isFinite(g.lat) ? `${g.lat}, ${g.lng}` : ''; f.r.value = g.r || 300; }
+  $('#gn').textContent = D.https ? 'Trong nhà GPS hay lệch, nên để 200 đến 300 m. Ai bị chặn thì qua bàn lễ tân.' : 'Chỉ dùng được khi trang có HTTPS, ví dụ trên Railway.';
   stats(); table();
 }
+$('#gps').onsubmit = async e => {
+  e.preventDefault(); const f = e.target, m = /^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(f.at.value);
+  if (f.on.checked && !m) return msg('Tọa độ chưa đúng dạng, ví dụ: 10.776889, 106.700806', true);
+  const r = await api('/api/settings', { gps: { on: f.on.checked, lat: m ? +m[1] : null, lng: m ? +m[2] : null, r: +f.r.value } });
+  msg(r.error || (f.on.checked ? 'Đã bật khoanh vùng GPS.' : 'Đã lưu. Khoanh vùng GPS đang tắt.'), r.error);
+};
+$('#here').onclick = () => { if (!navigator.geolocation) return msg('Trình duyệt này không lấy được vị trí.', true); navigator.geolocation.getCurrentPosition(p => { $('#gps').at.value = `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`; msg(`Đã lấy vị trí, sai số khoảng ${Math.round(p.coords.accuracy)} m. Laptop thường lệch nhiều, nên đối chiếu với Google Maps rồi bấm Lưu vùng GPS.`); }, () => msg('Chưa lấy được vị trí. Hãy chép tọa độ từ Google Maps.', true), { enableHighAccuracy: true, timeout: 15000 }); };
+$('#cpq').onclick = async () => { const u = D.link.replace('/quet#', '/ma-qr#'); try { await navigator.clipboard.writeText(u); msg('Đã chép link. Mở link này trên máy nối màn hình ở sảnh. Link có quyền lễ tân, không gửi cho CBNV.'); } catch { prompt('Chép link này:', u); } };
 $('#q').oninput = $('#flt').onchange = table;
 $('#open').onclick = () => api('/api/settings', { open: !D.settings.open });
 $('#set').onsubmit = async e => { e.preventDefault(); const f = e.target, r = await api('/api/settings', { company: f.company.value, title: f.title.value, host: f.host.value }); msg(r.error || 'Đã lưu thông tin.', r.error); };
@@ -70,5 +88,5 @@ let lt; $('#ten').oninput = () => { clearTimeout(lt); lt = setTimeout(link, 300)
 $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(linkUrl()); msg('Đã chép link. Gửi riêng cho người được phân công.'); } catch { prompt('Chép link này:', linkUrl()); } };
 $('#nsc').onclick = async () => { if (!confirm('Hủy link cũ? Mọi điện thoại đang quét sẽ phải mở link mới.')) return; const r = await api('/api/new-staff-code', {}); await load(); msg(r.error || 'Đã tạo link mới. Link cũ không dùng được nữa.', r.error); };
 $('#reset').onclick = async () => { if (confirm('Xóa toàn bộ kết quả điểm danh? Bản sao lưu được giữ trong thư mục data.')) { const r = await api('/api/reset', {}); msg(r.error || 'Đã xóa kết quả điểm danh.', r.error); } };
-needAdmin().then(async () => { await load(); const es = new EventSource('/api/events'); es.addEventListener('state', load); es.addEventListener('checkin', e => { const d = JSON.parse(e.data); if (D.people[d.id]) { D.people[d.id].at = d.at; stats(); table(); } }); });
+needAdmin().then(async () => { await load(); const es = new EventSource('/api/events'); es.addEventListener('state', load); es.addEventListener('checkin', e => { const d = JSON.parse(e.data); if (D.people[d.id]) { D.people[d.id].at = d.at; later(); } }); });
 </script></body></html>

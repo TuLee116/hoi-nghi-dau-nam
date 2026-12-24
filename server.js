@@ -1,11 +1,11 @@
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto'), zlib = require('zlib');
 const { exec } = require('child_process');
 const QRCode = require('qrcode'), JSZip = require('jszip');
 const xl = require('./lib/excel'), store = require('./lib/store');
 
 const PORT = Number(process.env.PORT) || store.db.settings.port;
 const PUB = path.join(__dirname, 'public');
-const PAGES = { '/': 'quan-tri.html', '/man-hinh': 'man-hinh.html', '/quet': 'quet.html', '/the': 'the.html', '/thiet-ke': 'thiet-ke.html' };
+const PAGES = { '/': 'quan-tri.html', '/man-hinh': 'man-hinh.html', '/quet': 'quet.html', '/the': 'the.html', '/ma-qr': 'ma-qr.html', '/thiet-ke': 'thiet-ke.html' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2' };
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -34,6 +34,71 @@ function userOf(req) {
   return { role: m[1], name: Buffer.from(m[3], 'base64url').toString() };
 }
 
+// ---------- CBNV tự điểm danh ----------
+// Mã trên màn hình ở sảnh đổi mỗi 10 giây; mã vừa đổi vẫn được nhận thêm 20 giây cho máy mạng chậm.
+// Quét kịp thì điện thoại nhận một vé 5 phút, từ đó mã trên màn hình có đổi cũng không ảnh hưởng.
+const TICK = 10000, GRACE = 2, TICKET = 5 * 60000;
+const mac = (txt, n) => crypto.createHmac('sha256', store.db.settings.secret).update(txt).digest('hex').slice(0, n);
+const liveCode = (back = 0) => mac('ma.' + (Math.floor(Date.now() / TICK) - back), 12);
+const validCode = c => { for (let i = 0; i <= GRACE; i++) if (same(c, liveCode(i))) return true; return false; };
+const cookie = (req, k) => (new RegExp('(?:^|;\\s*)' + k + '=([\\w.-]+)').exec(req.headers.cookie || '') || [])[1] || '';
+const setCookie = (k, v, age) => `${k}=${v}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${age}${ONLINE.startsWith('https') ? '; Secure' : ''}`;
+function deviceOf(req) { const [id, sig] = cookie(req, 'dv').split('.'); return id && sig && same(sig, mac('dv.' + id, 24)) ? id : ''; }
+function ticketLeft(req, dev) { const [t, sig] = cookie(req, 've').split('.'); return dev && sig && same(sig, mac(`ve.${dev}.${t}`, 24)) ? Math.max(0, Number(t) - Date.now()) : 0; }
+function openSelf(req, res, code) {
+  if (!validCode(code)) return;
+  const id = deviceOf(req) || crypto.randomBytes(9).toString('hex'), t = Date.now() + TICKET;
+  res.setHeader('Set-Cookie', [setCookie('dv', `${id}.${mac('dv.' + id, 24)}`, 30 * 86400), setCookie('ve', `${t}.${mac(`ve.${id}.${t}`, 24)}`, TICKET / 1000)]);
+}
+// Mỗi điện thoại chỉ được dò sai một số lần, để không ai dùng trang này lục danh sách.
+const tries = new Map();
+setInterval(() => tries.clear(), 10 * 60000).unref();
+// Gõ thiếu phần sau @ vẫn nhận nếu chỉ có đúng một người khớp.
+function byEmail(raw) {
+  const e = String(raw || '').trim().toLowerCase().slice(0, 200), L = store.db.people;
+  if (!e) return null;
+  const hit = L.find(x => x.email === e);
+  if (hit || e.includes('@')) return hit || null;
+  const part = L.filter(x => x.email.split('@')[0] === e);
+  return part.length === 1 ? part[0] : null;
+}
+// Điện thoại chỉ cho lấy vị trí qua HTTPS, nên bản chạy trong mạng nội bộ luôn bỏ qua GPS.
+const HTTPS = ONLINE.startsWith('https');
+const gpsOn = () => HTTPS && !!(store.db.settings.gps && store.db.settings.gps.on);
+function outside(pos) {
+  if (!gpsOn()) return '';
+  const g = store.db.settings.gps, { lat, lng, acc } = pos || {};
+  if (![lat, lng, acc].every(Number.isFinite)) return 'Chưa lấy được vị trí. Hãy cho phép trang dùng vị trí rồi thử lại, hoặc đến bàn lễ tân.';
+  const R = Math.PI / 180, h = Math.sin((lat - g.lat) * R / 2) ** 2 + Math.cos(lat * R) * Math.cos(g.lat * R) * Math.sin((lng - g.lng) * R / 2) ** 2;
+  // Bù sai số máy tự báo, tối đa 150 m, để người ngồi trong nhà không bị chặn oan.
+  const d = 12742000 * Math.asin(Math.sqrt(Math.min(1, h))) - Math.min(Math.max(acc, 0), 150);
+  return d <= g.r ? '' : 'Vị trí điện thoại đang ở ngoài khu vực hội nghị. Nếu đã có mặt, hãy thử lại hoặc đến bàn lễ tân.';
+}
+const plan = () => { const { bg, ...map } = store.db.layout; return map; };
+
+async function selfApi(req, res, p, post) {
+  const db = store.db, s = db.settings, dev = deviceOf(req), left = ticketLeft(req, dev);
+  const mine = () => dev && db.people.find(x => x.at && x.dev === dev);
+  const done = x => ({ state: 'done', company: s.company, title: s.title, person: card(x), layout: plan() });
+  if (mine()) return json(res, 200, done(mine()));
+  if (p === '/api/d' && !post) return json(res, 200, { state: !s.open ? 'closed' : left ? 'ready' : 'expired', left, gps: gpsOn(), company: s.company, title: s.title });
+  if (!post) return json(res, 404, { error: 'Không tìm thấy.' });
+  if (!s.open) return json(res, 409, { state: 'closed' });
+  if (!left) return json(res, 410, { state: 'expired' });
+  const b = await jbody(req);
+  if ((tries.get(dev) || 0) >= 10) return json(res, 429, { error: 'Đã thử quá nhiều lần. Vui lòng đến bàn lễ tân.' });
+  const far = outside(b.pos);
+  if (far) return json(res, 403, { error: far, gps: true });
+  const who = byEmail(b.email);
+  if (!who) { tries.set(dev, (tries.get(dev) || 0) + 1); return json(res, 404, { error: 'Email này không có trong danh sách. Kiểm tra lại, hoặc đến bàn lễ tân.' }); }
+  if (who.at) return json(res, 409, { error: `${who.name} đã được điểm danh lúc ${new Date(who.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' })}${who.seat ? ', ghế ' + who.seat : ''}. Nếu không phải do bạn thực hiện, hãy đến bàn lễ tân.` });
+  if (p === '/api/d/tim') { tries.set(dev, (tries.get(dev) || 0) + .5); return json(res, 200, { name: who.name, dept: who.dept, role: who.role }); }
+  if (p !== '/api/d/xac-nhan') return json(res, 404, { error: 'Không tìm thấy.' });
+  if (mine()) return json(res, 200, done(mine())); // bấm hai lần
+  const r = checkin(who, 'Tự điểm danh', dev);
+  return r.error ? json(res, 409, r) : json(res, 200, done(who));
+}
+
 // ---------- realtime ----------
 const clients = new Set();
 const send = (res, ev, data) => res.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -49,10 +114,10 @@ function screenState() {
 }
 const refresh = () => cast('state', screenState());
 
-function checkin(p, via) {
+function checkin(p, via, dev) {
   if (p.at) return { ok: true, again: true };
   if (!store.db.settings.open) return { error: 'Chưa mở điểm danh. Vui lòng chờ Ban tổ chức.', closed: true };
-  p.at = Date.now(); p.via = via;
+  p.at = Date.now(); p.via = via; if (dev) p.dev = dev;
   store.save();
   cast('checkin', { id: store.db.people.indexOf(p), at: p.at });
   return { ok: true };
@@ -66,7 +131,12 @@ const full = p => ({ ...card(p), id: store.db.people.indexOf(p), email: p.email 
 const card = p => ({ code: p.code, name: p.name, dept: p.dept, role: p.role, seat: p.seat, at: p.at });
 
 // ---------- http ----------
-const json = (res, code, data) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); };
+// Nén dữ liệu lớn: sơ đồ hơn 1.000 ghế gửi tới từng điện thoại qua mạng 4G đông người.
+const json = (res, code, data) => {
+  const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, txt = JSON.stringify(data);
+  if (txt.length < 2000 || !res.gz) { res.writeHead(code, h); return res.end(txt); }
+  zlib.gzip(txt, { level: 4 }, (e, z) => { res.writeHead(code, e ? h : { ...h, 'Content-Encoding': 'gzip' }); res.end(e ? txt : z); });
+};
 const download = (res, name, buf) => { res.writeHead(200, { 'Content-Type': XLSX, 'Content-Disposition': `attachment; filename="${name}"` }); res.end(buf); };
 function body(req, max = 15e6) {
   return new Promise((ok, no) => {
@@ -81,6 +151,7 @@ async function api(req, res, url) {
   const p = url.pathname, db = store.db, post = req.method === 'POST';
   if (post && req.headers['x-app'] !== '1') return json(res, 403, { error: 'Yêu cầu không hợp lệ.' });
 
+  if (p === '/api/d' || p.startsWith('/api/d/')) return selfApi(req, res, p, post);
   const me = userOf(req);
   // ----- không cần đăng nhập: CBNV mở mã QR của chính mình -----
   const m = /^\/api\/c\/(\d{12})(\/qr\.svg)?$/.exec(p);
@@ -88,8 +159,7 @@ async function api(req, res, url) {
     const who = db.people.find(x => x.token === m[1]);
     if (!who) return json(res, 404, { error: 'Mã QR không có trong danh sách. Vui lòng liên hệ bàn lễ tân.' });
     if (m[2]) return qrSvg(res, who);
-    const { bg, ...map } = db.layout;
-    return json(res, 200, { person: card(who), company: db.settings.company, title: db.settings.title, layout: map, staff: !!me });
+    return json(res, 200, { person: card(who), company: db.settings.company, title: db.settings.title, layout: plan(), staff: !!me });
   }
   if (p === '/api/login' && post) {
     const b = await jbody(req), code = String(b.code || '').trim(), name = String(b.name || '').trim().slice(0, 60);
@@ -109,6 +179,12 @@ async function api(req, res, url) {
     send(res, 'state', screenState());
     clients.add(res); req.on('close', () => clients.delete(res));
     return;
+  }
+  // Màn hình QR ở sảnh: mã hiện tại và số mili giây còn lại trước khi đổi.
+  if (p === '/api/ma') {
+    const s = db.settings, code = liveCode(), left = TICK - Date.now() % TICK;
+    return json(res, 200, { open: s.open, company: s.company, title: s.title, left, tick: TICK, n: db.people.filter(x => x.at).length, all: db.people.length,
+      svg: s.open ? await QRCode.toString(`${base()}/d/${code}`, { type: 'svg', margin: 2, errorCorrectionLevel: 'M' }) : '' });
   }
   if (p === '/api/staff') return json(res, 200, { me, open: db.settings.open, people: db.people.map(full) });
   if (p === '/api/scan' && post) {
@@ -131,7 +207,7 @@ async function api(req, res, url) {
     const b = await jbody(req), who = db.people[b.id];
     if (!who || who.email !== b.email) return json(res, 409, { error: 'Danh sách vừa thay đổi. Hãy tải lại trang.' });
     const undone = !!b.at && who.at === b.at && [me.name, me.name + ' (nhập tay)'].includes(who.via);
-    if (undone) { who.at = null; who.via = null; }
+    if (undone) store.clear(who);
     db.log.push({ t: Date.now(), who: me.name, email: who.email, name: who.name, undone });
     store.save(); if (undone) refresh();
     return json(res, 200, { ok: true, undone });
@@ -140,7 +216,7 @@ async function api(req, res, url) {
   // ----- từ đây chỉ dành cho quản trị -----
   if (me.role !== 'admin') return json(res, 403, { error: 'Trang này cần mã quản trị.', login: true });
 
-  if (p === '/api/admin') return json(res, 200, { rev: db.rev, layout: db.layout, host: host(), ips: ips(), port: PORT, base: base(), link: staffLink(''), online: HOSTED,
+  if (p === '/api/admin') return json(res, 200, { rev: db.rev, layout: db.layout, host: host(), ips: ips(), port: PORT, base: base(), link: staffLink(''), https: HTTPS, online: HOSTED,
     volatile: HOSTED && !process.env.RAILWAY_VOLUME_MOUNT_PATH && !process.env.DATA_DIR,
     settings: { ...db.settings, secret: undefined, adminCode: HOSTED ? undefined : adminCode() },
     seats: db.layout.items.filter(i => i.seat).length, people: db.people.map((x, id) => ({ id, ...x })) });
@@ -200,7 +276,7 @@ async function api(req, res, url) {
     // Kiểm tra cả mã NV vì danh sách có thể vừa được nạp lại ở máy khác.
     if (!who || who.email !== b.email) return json(res, 409, { error: 'Danh sách vừa thay đổi. Hãy tải lại trang.' });
     let r = {};
-    if (b.action === 'out') { who.at = null; who.via = null; store.save(); }
+    if (b.action === 'out') { store.clear(who); store.save(); }
     else if (b.action === 'seat') r = store.setSeat(who, String(b.seat || '').trim());
     if (r.error) return json(res, 409, r);
     refresh();
@@ -211,12 +287,19 @@ async function api(req, res, url) {
     for (const k of ['company', 'title']) if (typeof b[k] === 'string' && b[k].trim()) s[k] = b[k].trim().slice(0, 120);
     if (typeof b.host === 'string' && /^[\w.-]*$/.test(b.host)) s.host = b.host;
     if (typeof b.open === 'boolean') s.open = b.open;
+    if (b.gps && typeof b.gps === 'object') {
+      const { lat, lng, r } = b.gps, on = !!b.gps.on;
+      const fine = [lat, lng, r].every(Number.isFinite) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && r >= 50 && r <= 5000;
+      if (!fine && on) return json(res, 400, { error: 'Cần nhập đúng tọa độ hội trường và bán kính từ 50 đến 5000 m.' });
+      if (on && !HTTPS) return json(res, 400, { error: 'Điện thoại chỉ cho lấy vị trí khi trang có HTTPS. Hãy chạy trên Railway để dùng khoanh vùng GPS.' });
+      s.gps = fine ? { on, lat, lng, r } : { ...s.gps, on: false };
+    }
     store.save(); refresh();
     return json(res, 200, { ok: true });
   }
   if (p === '/api/reset') {
     store.backup();
-    db.people.forEach(x => { x.at = null; x.via = null; });
+    db.people.forEach(store.clear); tries.clear();
     db.log = [];
     store.save(); refresh();
     return json(res, 200, { ok: true });
@@ -228,18 +311,24 @@ async function api(req, res, url) {
   json(res, 404, { error: 'Không tìm thấy.' });
 }
 
+const zipped = new Map();
 function page(req, res, p) {
+  const d = /^\/d(?:\/([a-f0-9]{12}))?\/?$/.exec(p);
+  if (d) { if (d[1]) openSelf(req, res, d[1]); p = '/d.html'; }
   const name = PAGES[p] || (/^\/c\/\d+$/.test(p) ? 'c.html' : p.slice(1));
   const f = path.normalize(path.join(PUB, name));
   if (!f.startsWith(PUB + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Không tìm thấy trang.'); }
-  const ext = path.extname(f);
-  res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': ext === '.woff2' ? 'max-age=86400' : 'no-cache' });
-  fs.createReadStream(f).pipe(res);
+  const ext = path.extname(f), h = { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': ext === '.woff2' ? 'max-age=86400' : 'no-cache' };
+  if (ext === '.woff2' || !res.gz) { res.writeHead(200, h); return fs.createReadStream(f).pipe(res); }
+  const t = fs.statSync(f).mtimeMs, old = zipped.get(f), z = old && old.t === t ? old.z : zlib.gzipSync(fs.readFileSync(f));
+  zipped.set(f, { t, z });
+  res.writeHead(200, { ...h, 'Content-Encoding': 'gzip' }); res.end(z);
 }
 
 const server = http.createServer(async (req, res) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow'); res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('X-Frame-Options', 'DENY');
+  res.gz = /\bgzip\b/.test(req.headers['accept-encoding'] || ''); res.setHeader('Vary', 'Accept-Encoding');
   try {
     const url = new URL(req.url, 'http://x');
     const p = decodeURIComponent(url.pathname);
@@ -264,7 +353,7 @@ server.on('error', e => {
   server.listen(PORT, '0.0.0.0', () => {
     if (HOSTED) return console.log(`Hệ thống đang chạy tại ${base()}`);
     const L = base();
-    console.log(`\n  HỆ THỐNG ĐIỂM DANH ĐANG CHẠY - không đóng cửa sổ này\n\n  Trên máy này : http://localhost:${PORT}\n  Máy khác     : ${L}\n  Màn chiếu    : ${L}/man-hinh\n  Mã quản trị  : ${adminCode()}\n  Mã người quét: ${store.db.settings.staffCode}\n`);
+    console.log(`\n  HỆ THỐNG ĐIỂM DANH ĐANG CHẠY - không đóng cửa sổ này\n\n  Trên máy này : http://localhost:${PORT}\n  Máy khác     : ${L}\n  Màn chiếu    : ${L}/man-hinh\n  Mã QR ở sảnh : ${L}/ma-qr\n  Mã quản trị  : ${adminCode()}\n  Mã người quét: ${store.db.settings.staffCode}\n`);
     if (!process.env.NO_OPEN && process.platform === 'win32') exec(`start "" http://localhost:${PORT}`);
   });
 })();

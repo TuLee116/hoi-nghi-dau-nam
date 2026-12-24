@@ -1,6 +1,6 @@
 # Điểm danh hội nghị bằng mã QR
 
-Mỗi CBNV (phân biệt bằng email) có một mã QR gắn với một ghế. Người được phân công quét mã của CBNV, ghế đó sáng lên trên màn chiếu theo thời gian thực. Hệ thống chạy trên một máy trong mạng nội bộ hoặc trên Railway.
+Màn hình ở sảnh chiếu mã QR đổi mỗi 10 giây. CBNV quét, nhập email, xác nhận tên rồi thấy ghế của mình; ghế đó sáng lên trên màn chiếu theo thời gian thực. Có thể bật thêm khoanh vùng GPS. Lễ tân hỗ trợ bằng cách quét thẻ QR riêng của từng người hoặc nhập tay. Hệ thống chạy trên một máy trong mạng nội bộ hoặc trên Railway.
 
 ## Cài đặt
 

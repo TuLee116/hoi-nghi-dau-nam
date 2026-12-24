@@ -8,7 +8,16 @@ async function api(url, data) {
   try {
     const r = await fetch(url, o);
     return await r.json();
-  } catch { return { error: 'Mất kết nối với máy chủ. Kiểm tra wifi rồi thử lại.', offline: true }; }
+  } catch { return { error: 'Mất kết nối với máy chủ. Kiểm tra mạng rồi thử lại.', offline: true }; }
+}
+
+// Link mở sẵn có mã sau dấu #: tự đăng nhập rồi xóa mã khỏi thanh địa chỉ.
+async function hashLogin() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (!h.get('ma')) return;
+  const r = await api('/api/login', { code: h.get('ma'), name: h.get('ten') || '' });
+  if (!r.offline) history.replaceState(null, '', location.pathname);
+  if (r.error) alert(r.offline ? r.error : 'Link này không còn dùng được. Xin quản trị link mới.');
 }
 
 // Trả về dữ liệu của url khi đã đăng nhập đúng quyền; chưa thì hiện ô đăng nhập.
@@ -79,8 +88,10 @@ function drawMap(box, layout, people, { names = true, phone = false } = {}) {
       if (round || layout.free) sx = sy = Math.min(bw, bh);
       else { sx = Math.min(bw, bh / .7); sy = Math.min(bh, sx * 1.9); }
     }
+    // Hội trường lớn: ô quá nhỏ để đọc tên thì chỉ hiện mã ghế cho rõ.
+    const small = names && seats.length && seats[0].w * sx < 62; inner.classList.toggle('small', small);
     inner.style.width = W * sx + 'px'; inner.style.height = H * sy + 'px';
-    for (const [d, i] of all) fontFit(d, i, i.w * sx, i.h * sy, names);
+    for (const [d, i] of all) fontFit(d, i, i.w * sx, i.h * sy, names && !small);
   };
   fit();
   if (box._ro) box._ro.disconnect();

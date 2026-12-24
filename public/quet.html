@@ -99,9 +99,7 @@ const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willRead
 
 async function load() { const r = await api('/api/staff'); if (r.people) { people = r.people; open = r.open; $('#by').textContent = `Người quét: ${r.me.name}`; top_(); if (manual) list(); } }
 (async () => {
-  // Link mở sẵn của lễ tân có mã sau dấu #, tự đăng nhập rồi xóa mã khỏi thanh địa chỉ.
-  const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('ma')) { const r = await api('/api/login', { code: h.get('ma'), name: h.get('ten') || '' }); if (!r.offline) history.replaceState(null, '', '/quet'); if (r.error) alert(r.offline ? r.error : 'Link này không còn dùng được. Xin quản trị link mới.'); }
+  await hashLogin();
   await needLogin('/api/staff'); await load(); startCam();
   const es = new EventSource('/api/events');
   es.addEventListener('state', load);

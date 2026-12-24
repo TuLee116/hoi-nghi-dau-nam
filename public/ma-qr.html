@@ -1,0 +1,37 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mã QR điểm danh ở sảnh</title>
+<link rel="stylesheet" href="/common.css"><style>
+body{height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5vw;padding:4vh 5vw;background:#fff}
+#q{width:min(80vh,46vw)}#code{aspect-ratio:1;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:grid;place-items:center;text-align:center;font-size:clamp(20px,2.4vw,44px);font-weight:600;padding:0}
+#code img{width:100%;height:100%;display:block}#code p{padding:24px}
+#bar{height:10px;border-radius:5px;background:#e4e8f0;margin-top:14px;overflow:hidden}#bar i{display:block;height:100%;background:var(--navy);transform-origin:left}
+#t{min-width:0}#company{font-size:clamp(15px,1.5vw,30px)}h1{font-size:clamp(24px,3vw,62px);line-height:1.18;font-weight:800;text-wrap:balance}
+ol{margin:4vh 0;padding:0;list-style:none;display:grid;gap:2vh;font-size:clamp(18px,2.1vw,42px);line-height:1.3;counter-reset:n}
+li{counter-increment:n;display:grid;grid-template-columns:1.5em 1fr}li:before{content:counter(n) ".";font-weight:800}
+#n{font-size:clamp(16px,1.6vw,32px);font-variant-numeric:tabular-nums}
+@media(max-aspect-ratio:1/1){body{grid-template-columns:1fr;justify-items:center;align-content:center;gap:3vh}#q{width:min(84vw,56vh)}ol{margin:2vh 0}#t{width:100%}}
+</style></head><body>
+<div id="q"><div id="code" role="status"><p>Đang tải…</p></div><div id="bar"><i></i></div></div>
+<div id="t"><p class="mut" id="company"></p><h1 id="title"></h1><ol><li>Mở Camera điện thoại, quét mã bên cạnh</li><li>Nhập email và xác nhận tên của mình</li><li>Xem số ghế rồi vào chỗ ngồi</li></ol><p class="mut" id="n"></p></div>
+<script src="/common.js"></script><script>
+let until = 0, img = null, anim;
+const say = t => { img = null; $('#code').replaceChildren(el('p', '', t)); if (anim) anim.cancel(); };
+async function next() {
+  const r = await api('/api/ma');
+  if (r.login) return location.reload();
+  if (r.error) {
+    // Mã cũ hết hạn mà chưa lấy được mã mới thì ẩn đi, tránh để khách quét mã hỏng.
+    if (!img || Date.now() > until + 8000) say('Mất kết nối, đang thử lại. Vui lòng chờ hoặc đến bàn lễ tân.');
+    return setTimeout(next, 1500);
+  }
+  $('#company').textContent = r.company; $('#title').textContent = r.title; $('#n').textContent = `${r.n} / ${r.all} người đã có mặt`;
+  if (!r.open) { say('Chưa mở điểm danh'); return setTimeout(next, 3000); }
+  const i = new Image(); i.alt = 'Mã QR điểm danh'; i.src = 'data:image/svg+xml,' + encodeURIComponent(r.svg);
+  await i.decode().catch(() => {}); $('#code').replaceChildren(i); img = i; until = Date.now() + r.left;
+  if (anim) anim.cancel();
+  anim = $('#bar i').animate([{ transform: `scaleX(${r.left / r.tick})` }, { transform: 'scaleX(0)' }], { duration: r.left, fill: 'forwards' });
+  setTimeout(next, r.left + 60);
+}
+(async () => { await hashLogin(); await needLogin('/api/ma'); next(); })();
+const awake = () => navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {});
+awake(); document.addEventListener('visibilitychange', () => { if (!document.hidden) awake(); });
+</script></body></html>
