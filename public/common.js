@@ -111,6 +111,36 @@ const kind = i => i.k || (i.round ? '' : /^(sân khấu|bục)/i.test(i.label) ?
 const svgEl = (tag, o) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in o) e.setAttribute(k, o[k]); return e; };
 // Ký hiệu cửa mở như trên bản vẽ: cánh cửa và cung quay.
 function doorSvg(r) { const s = svgEl('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none' }); s.append(svgEl('path', { d: 'M4 96V4A92 92 0 0 1 96 96Z', transform: `rotate(${r * 90} 50 50)` })); return s; }
+// ---------- tường nhiều điểm ----------
+// Đoạn cong giữa hai điểm: b là độ cong (tang của một phần tư góc ở tâm), dương thì cong sang trái hướng đi.
+function wallArc(a, b, k, n = 14) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], c = Math.hypot(dx, dy); if (!c || !k) return [];
+  const nx = dy / c, ny = -dx / c, R = c * (1 + k * k) / (4 * k), s = k * c / 2, x = (a[0] + b[0]) / 2 + nx * (s - R), y = (a[1] + b[1]) / 2 + ny * (s - R), a0 = Math.atan2(a[1] - y, a[0] - x), T = 4 * Math.atan(k), P = [];
+  for (let i = 1; i < n; i++) P.push([x + Math.abs(R) * Math.cos(a0 + T * i / n), y + Math.abs(R) * Math.sin(a0 + T * i / n)]);
+  return P;
+}
+function wallPath({ p, c, rr = 0 }) {
+  const n = p.length, f = v => +v.toFixed(1), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  // Chỗ bo góc: lùi vào hai phía của điểm, không quá nửa đoạn kề.
+  const cut = p.map((v, i) => {
+    if (!rr || !c && (i === 0 || i === n - 1)) return null; const a = p[(i - 1 + n) % n], b = p[(i + 1) % n]; if (a[2] || v[2]) return null;
+    const la = dist(a, v), lb = dist(b, v); if (la < 2 || lb < 2) return null;
+    const ua = [(a[0] - v[0]) / la, (a[1] - v[1]) / la], ub = [(b[0] - v[0]) / lb, (b[1] - v[1]) / lb], g = Math.acos(Math.max(-1, Math.min(1, ua[0] * ub[0] + ua[1] * ub[1]))); if (g > 3.1 || g < .05) return null;
+    const t = Math.min(rr / Math.tan(g / 2), la / 2, lb / 2);
+    return { a: [v[0] + ua[0] * t, v[1] + ua[1] * t], b: [v[0] + ub[0] * t, v[1] + ub[1] * t], r: t * Math.tan(g / 2), s: ua[0] * ub[1] - ua[1] * ub[0] < 0 ? 1 : 0 };
+  });
+  const s0 = cut[0] ? cut[0].b : p[0]; let d = `M${f(s0[0])} ${f(s0[1])}`;
+  for (let i = 0; i < (c ? n : n - 1); i++) {
+    const j = (i + 1) % n, e = cut[j] ? cut[j].a : p[j], k = p[i][2];
+    if (k) { const L = dist(p[i], p[j]), R = L * (1 + k * k) / (4 * Math.abs(k)); d += `A${f(R)} ${f(R)} 0 ${Math.abs(k) > 1 ? 1 : 0} ${k > 0 ? 1 : 0} ${f(e[0])} ${f(e[1])}`; } else d += `L${f(e[0])} ${f(e[1])}`;
+    if (cut[j]) d += `A${f(cut[j].r)} ${f(cut[j].r)} 0 0 ${cut[j].s} ${f(cut[j].b[0])} ${f(cut[j].b[1])}`;
+  }
+  return d + (c ? 'Z' : '');
+}
+function wallSvg(i) {
+  const s = svgEl('svg', { viewBox: `0 0 ${i.w} ${i.h}`, preserveAspectRatio: 'none' }), d = wallPath(i);
+  s.append(svgEl('path', { d, 'stroke-width': i.t }), svgEl('path', { d, 'stroke-width': Math.max(1, i.t * .45), class: 'in' })); return s;
+}
 // Nét kiến trúc lấy từ bản vẽ AutoCAD.
 function cadSvg(c) {
   const s = svgEl('svg', { viewBox: `0 0 ${c.w} ${c.h}`, class: 'cad', preserveAspectRatio: 'none' }); s.append(svgEl('path', { d: c.d }));
@@ -123,7 +153,7 @@ function mapItem(i, p, names = true) {
   if (i.seat) {
     d.dataset.seat = i.seat; d.append(el('b', '', i.seat));
     if (p && names) { d.append(el('span', '', p.name)); d.title = `${p.name}${p.dept ? ' - ' + p.dept : ''}`; }
-  } else if (k === 'door') { d.append(doorSvg(i.r || 0), el('span', '', i.label)); } else if (k !== 'wall' && k !== 'col') d.append(el('span', '', i.label));
+  } else if (k === 'wall' && i.p) { d.classList.add('poly'); d.append(wallSvg(i)); } else if (k === 'door') { d.append(doorSvg(i.r || 0), el('span', '', i.label)); } else if (k !== 'wall' && k !== 'col') d.append(el('span', '', i.label));
   return d;
 }
 // Cỡ chữ theo kích thước thật của ô (px).

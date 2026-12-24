@@ -1,6 +1,6 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sơ đồ điểm danh</title>
 <link rel="stylesheet" href="/common.css"><style>
-body{height:100vh;overflow:hidden;background:#061530;color:#fff;display:grid;grid-template-rows:auto 1fr;--seatbg:linear-gradient(180deg,rgba(38,78,128,.93),rgba(19,48,92,.95));--seatline:rgba(160,202,224,.42);--seatink:#e2ecf5;--labbg:rgba(8,26,56,.78);--labink:#f6e3b4;--wall:#d9c08a;--cad:rgba(226,206,158,.62);--cadtx:#dcd0ae;--door:#ecd5a0;--doorbg:rgba(236,213,160,.14);--deskbg:linear-gradient(180deg,#8a6330,#5c3f1c);--stagebg:linear-gradient(180deg,#f3dfae,#cf9f49);--stageink:#241703;--hit:#5cc8ff}
+body{height:100vh;overflow:hidden;background:#061530;color:#fff;display:grid;grid-template-rows:auto 1fr;--seatbg:linear-gradient(180deg,rgba(38,78,128,.93),rgba(19,48,92,.95));--seatline:rgba(160,202,224,.42);--seatink:#e2ecf5;--labbg:rgba(8,26,56,.78);--labink:#f6e3b4;--wall:#a98142;--wallin:#f0d9a2;--cad:rgba(226,206,158,.62);--cadtx:#dcd0ae;--door:#ecd5a0;--doorbg:rgba(236,213,160,.14);--deskbg:linear-gradient(180deg,#8a6330,#5c3f1c);--stagebg:linear-gradient(180deg,#f3dfae,#cf9f49);--stageink:#241703;--hit:#5cc8ff}
 header{display:flex;align-items:center;gap:24px;padding:14px 28px;position:relative;background:rgba(4,14,34,.42)}header:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--goldline)}.logo{height:clamp(44px,4.6vw,92px)}
 .t{flex:1;min-width:0}.t p{color:#cfe3ea;font-weight:600;font-size:clamp(13px,1.1vw,20px)}
 h1{font-size:clamp(18px,2.1vw,40px);line-height:1.2;font-weight:800;text-wrap:balance}
@@ -19,7 +19,7 @@ main{position:relative;min-height:0;overflow:hidden;padding:clamp(22px,4.6vh,60p
 #hall .lamps{width:16vw;right:auto;left:-5.4vw;background:radial-gradient(closest-side,rgba(255,222,150,.85),rgba(255,204,120,.24) 38%,transparent) 0 0/100% 25%}#hall .lamps.r{left:auto;right:-5.4vw}
 #hall .beam{inset:0 auto auto;height:100%;width:34vw;transform-origin:50% 0;clip-path:polygon(47% 0,53% 0,100% 100%,0 100%);background:linear-gradient(180deg,rgba(255,240,204,.34),rgba(255,232,180,.07) 62%,transparent);mix-blend-mode:screen}
 #hall .back{top:auto;height:2.6vh;background:linear-gradient(180deg,#4c3317,#2e1e0c);border-top:3px solid #cfa254}
-.map .seat{border-radius:26% 26% 10% 10%/34% 34% 14% 14%;box-shadow:inset 0 -4px 0 -1px rgba(3,14,34,.5),0 3px 7px rgba(2,8,20,.35)}.map .seat.free{opacity:.62}.lab{backdrop-filter:blur(2px)}
+.map .seat{border-radius:26% 26% 10% 10%/34% 34% 14% 14%;box-shadow:inset 0 -4px 0 -1px rgba(3,14,34,.5),0 3px 7px rgba(2,8,20,.35)}.map .seat.free{opacity:.62}
 .lab.k-stage{border:0;border-bottom:clamp(4px,.6vh,9px) solid #7b5520;box-shadow:0 0 60px rgba(255,220,150,.5),0 14px 26px rgba(2,8,20,.5)}.lab.k-desk{color:#fff1cf}#map{width:100%;height:100%;display:grid;align-items:center}
 .map .seat.on{box-shadow:inset 0 -4px 0 -1px rgba(122,82,16,.45),0 0 18px rgba(255,220,140,.55)}
 .seat.new{animation:lit 1.4s ease-out 3}

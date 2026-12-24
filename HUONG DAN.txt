@@ -47,6 +47,9 @@ CHUẨN BỊ (trước hội nghị)
      tường, cửa, cột trong bản vẽ được giữ làm nền. Bản vẽ quá nặng: trong AutoCAD dùng lệnh WBLOCK tách riêng
      mặt bằng hội trường. Ghế nên vẽ bằng cùng một block hoặc cùng một hình kín, cùng kích thước.
    - Không có bản vẽ: mục "Vẽ phòng và tường", nhập kích thước theo mét, rồi thêm dãy ghế, cửa, cột, sân khấu.
+     Vẽ tường: bấm từng điểm, đi chéo hay thẳng đều được; nhấp đúp hoặc Enter để xong, bấm lại điểm đầu để khép kín.
+     Đang vẽ thì gõ chiều dài rồi Enter để đặt đúng kích thước; giữ Shift để khóa góc 45 độ.
+     Bấm vào tường đã vẽ: kéo nút vuông để đổi góc, kéo nút tròn để uốn cong, nhập "Bo góc" theo mét.
    - Xếp người: kéo tên CBNV vào ghế, kéo từ ghế này sang ghế khác để đổi chỗ.
    - Bấm "Lưu sơ đồ" thì màn chiếu và điện thoại mới đổi theo. Nên chốt chỗ ngồi trước khi in thẻ.
    Logo và tên đơn vị: nhập ở mục "Thông tin hội nghị" trong trang Quản trị.

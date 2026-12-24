@@ -28,7 +28,7 @@ function worldSize() {
   if (S.cad) { w = Math.max(w, S.cad.x + S.cad.w + 100); h = Math.max(h, S.cad.y + S.cad.h + 100); }
   if (S.bg) { w = Math.max(w, S.bg.x + S.bg.w + 50); h = Math.max(h, S.bg.y + S.bg.h + 50); }
   world.style.width = w + 'px'; world.style.height = h + 'px'; world.style.transform = `scale(${z})`;
-  $('#size').style.width = w * z + 'px'; $('#size').style.height = h * z + 'px'; world.style.setProperty('--g', S.m + 'px'); world.style.setProperty('--l', Math.max(1, 1 / z) + 'px'); rulers();
+  $('#size').style.width = w * z + 'px'; $('#size').style.height = h * z + 'px'; world.style.setProperty('--g', S.m + 'px'); world.style.setProperty('--l', Math.max(1, 1 / z) + 'px'); world.style.setProperty('--k', 1 / z); rulers();
 }
 const place = (d, i) => Object.assign(d.style, { left: i.x + 'px', top: i.y + 'px', width: i.w + 'px', height: i.h + 'px' });
 let c0 = null;
@@ -44,7 +44,8 @@ function render() {
     if (i.seat && count[canon(i.seat)] > 1) d.classList.add('dup');
     place(d, i); fontFit(d, i, i.w, i.h); dom.set(i.id, d); world.append(d);
   }
-  if (sel.size === 1 && mode === 'L') dom.get([...sel][0]).append(el('i', 'rz'));
+  if (sel.size === 1 && mode === 'L') { const o = byId([...sel][0]); if (o.p) handles(o); else dom.get(o.id).append(el('i', 'rz')); }
+  if (draft) world.append(draft.svg);
   worldSize(); panel(); list();
   $('#undo').disabled = !undo.length; $('#redo').disabled = !redo.length;
   const seats = S.items.filter(i => i.seat).length;
@@ -56,7 +57,8 @@ function panel() {
   $('#selT').textContent = one ? (one.seat ? `Ghế ${one.seat}` : one.label || KIND[one.k] || 'Nhãn') : `Đang chọn ${L.length} mục`;
   $('#one').hidden = !one; $('#many').hidden = !!one;
   if (one) {
-    $('#codeL').firstChild.textContent = one.seat ? 'Mã ghế' : 'Chữ hiển thị'; $('#code').value = one.seat || one.label; $('#w').value = (one.w / S.m).toFixed(2); $('#h').value = (one.h / S.m).toFixed(2); $('#whoL').hidden = !one.seat; $('#codeL').hidden = one.k === 'wall' || one.k === 'col'; $('#turn').hidden = !!one.seat;
+    $('#codeL').firstChild.textContent = one.seat ? 'Mã ghế' : 'Chữ hiển thị'; $('#code').value = one.seat || one.label; $('#w').value = (one.w / S.m).toFixed(2); $('#h').value = (one.h / S.m).toFixed(2); $('#whoL').hidden = !one.seat; $('#codeL').hidden = one.k === 'wall' || one.k === 'col'; $('#turn').hidden = !!one.seat; $('#whL').hidden = !!one.p; $('#wallL').hidden = !one.p;
+    if (one.p) { $('#wT').value = (one.t / S.m).toFixed(2); $('#wR').value = ((one.rr || 0) / S.m).toFixed(2); $('#wC').textContent = one.c ? 'Mở khép kín' : 'Khép kín'; $('#wC').hidden = one.p.length < 3; $('#wS').hidden = !one.p.some(q => q[2]); $('#wLen').textContent = `Tổng chiều dài ${metre(wallLen(one))} m`; }
     if (one.seat) { const p = sitter(one.id); $('#who').replaceChildren(new Option('(Trống)', ''), ...people.map(x => new Option(`${x.name} (${x.email})${S.who[x.email] && x !== p ? ', đã có ghế' : ''}`, x.email))); $('#who').value = p ? p.email : ''; }
   }
   $('#from').closest('label').hidden = $('#renum').hidden = !seats.length;
@@ -90,28 +92,21 @@ function track(move, done) {
 world.addEventListener('pointerdown', e => {
   if (e.button) return;
   vp.focus({ preventScroll: true });
+  if (tool === 'wall') return draftDown(e);
   const t = e.target.closest('.it'), i = t && byId(t.dataset.id), a = pos(e);
   if (mode === 'P') { if (i && i.seat) dragPerson(e, sitter(i.id), i); return; }
   e.preventDefault();
+  if (e.target.dataset.v !== undefined) return dragPoint(e, i, +e.target.dataset.v, !!e.target.dataset.mid);
   if (S.bg && $('#bgM').checked) {
     const o = { ...S.bg }, before = snap(), im = world.querySelector('img');
     return track(m => { const p = pos(m); S.bg.x = Math.round(o.x + p.x - a.x); S.bg.y = Math.round(o.y + p.y - a.y); place(im, S.bg); }, ok => finish(before, ok));
-  }
-  if (tool === 'wall') {
-    // Kéo để vẽ tường: tự thẳng ngang hoặc dọc, chạm đầu tường khác thì hút vào.
-    const T = Math.max(10, Math.round(.2 * S.m)), q = el('div', 'lab k-wall'), ends = S.items.filter(k => k.k === 'wall'), sn = (v, key, len) => { let b = Math.round(v / 5) * 5; for (const k of ends) for (const s of [k[key], k[key] + k[len] - T]) if (Math.abs(s - v) < 10 / z) b = s; return b; };
-    const sx = sn(a.x - T / 2, 'x', 'w'), sy = sn(a.y - T / 2, 'y', 'h'); let r = null; world.append(q);
-    return track(m => {
-      const p = pos(m), ex = sn(p.x - T / 2, 'x', 'w'), ey = sn(p.y - T / 2, 'y', 'h'), hz = Math.abs(ex - sx) >= Math.abs(ey - sy);
-      r = hz ? { x: Math.min(sx, ex), y: sy, w: Math.abs(ex - sx) + T, h: T } : { x: sx, y: Math.min(sy, ey), w: T, h: Math.abs(ey - sy) + T }; Object.assign(q.style, { position: 'absolute' }); place(q, r); say(`Tường dài ${metre(Math.max(r.w, r.h))} m`);
-    }, ok => { q.remove(); if (ok && r && Math.max(r.w, r.h) > 2 * T) change(() => { S.items.push({ id: newId(), label: '', k: 'wall', ...r, x: Math.max(0, r.x), y: Math.max(0, r.y) }); }); else render(); });
   }
   if (!i) {
     const keep = e.shiftKey ? new Set(sel) : new Set(), q = el('div'); q.id = 'mq'; world.append(q);
     let b = a;
     return track(m => { b = pos(m); Object.assign(q.style, { left: Math.min(a.x, b.x) + 'px', top: Math.min(a.y, b.y) + 'px', width: Math.abs(a.x - b.x) + 'px', height: Math.abs(a.y - b.y) + 'px' }); }, ok => {
       const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y); sel = keep;
-      if (ok && x1 - x0 + y1 - y0 > 6) S.items.forEach(k => { if (k.x < x1 && k.x + k.w > x0 && k.y < y1 && k.y + k.h > y0) sel.add(k.id); });
+      if (ok && x1 - x0 + y1 - y0 > 6) S.items.forEach(k => { if (k.p ? k.x > x0 && k.x + k.w < x1 && k.y > y0 && k.y + k.h < y1 : k.x < x1 && k.x + k.w > x0 && k.y < y1 && k.y + k.h > y0) sel.add(k.id); });
       render();
     });
   }
@@ -221,7 +216,7 @@ $('#code').onchange = e => {
   } else change(() => { i.label = v.slice(0, 80); });
 };
 for (const k of ['w', 'h']) $('#' + k).onchange = e => { const i = picked()[0]; if (i) change(() => { i[k] = Math.max(10, Math.min(20000, Math.round(+e.target.value * S.m) || i[k])); }); };
-$('#turn').onclick = () => { const i = picked()[0]; if (i) change(() => { const cx = i.x + i.w / 2, cy = i.y + i.h / 2; [i.w, i.h] = [i.h, i.w]; i.x = Math.max(0, Math.round(cx - i.w / 2)); i.y = Math.max(0, Math.round(cy - i.h / 2)); i.r = ((i.r || 0) + 1) % 4; }); };
+$('#turn').onclick = () => { const i = picked()[0]; if (i && i.p) return change(() => { const cx = i.x + i.w / 2, cy = i.y + i.h / 2; setPts(i, i.p.map(([x, y, b]) => [cx + i.h / 2 - y, cy - i.w / 2 + x, b])); shiftIn(i); }); if (i) change(() => { const cx = i.x + i.w / 2, cy = i.y + i.h / 2; [i.w, i.h] = [i.h, i.w]; i.x = Math.max(0, Math.round(cx - i.w / 2)); i.y = Math.max(0, Math.round(cy - i.h / 2)); i.r = ((i.r || 0) + 1) % 4; }); };
 $('#who').onchange = e => { const i = picked()[0], p = i && sitter(i.id); if (!i) return; if (e.target.value) assign(e.target.value, i.id); else if (p) change(() => { delete S.who[p.email]; }); };
 document.querySelectorAll('[data-al]').forEach(b => { b.onclick = () => change(() => {
   const L = picked(), k = b.dataset.al;
@@ -247,9 +242,89 @@ $('#clear').onclick = () => { if (confirm('Xóa toàn bộ ghế và nhãn trên
 
 // ---------- kiểu bản vẽ: thước, phòng, tường ----------
 const KIND = { wall: 'Tường', col: 'Cột', door: 'Cửa', stage: 'Sân khấu', desk: 'Bàn', screen: 'Màn hình' };
-let tool = '';
-function setTool(t) { tool = tool === t ? '' : t; $('#tW').setAttribute('aria-pressed', tool === 'wall'); vp.classList.toggle('draw', !!tool); say(tool ? 'Kéo chuột để vẽ tường. Bấm Esc để thôi.' : ''); }
+let tool = '', draft = null;
+const TIP = 'Bấm từng điểm để vẽ tường, góc nào cũng được. Nhấp đúp hoặc Enter để xong, bấm lại điểm đầu để khép kín.';
+function setTool(t) { if (draft) endDraft(); tool = tool === t ? '' : t; $('#tW').setAttribute('aria-pressed', tool === 'wall'); vp.classList.toggle('draw', !!tool); if (tool) { sel.clear(); render(); } say(tool ? TIP : ''); }
 $('#tW').onclick = () => setTool('wall');
+
+// p của tường tính từ góc khung; các hàm dưới làm việc với tọa độ tuyệt đối.
+const absPts = i => i.p.map(([x, y, b]) => [x + i.x, y + i.y, b || 0]);
+function setPts(i, P) {
+  const L = []; P.forEach((a, n) => { L.push(a); const b = P[(n + 1) % P.length]; if (a[2] && (i.c || n < P.length - 1)) L.push(...wallArc(a, b, a[2])); });
+  const h = i.t / 2, x = Math.round(Math.min(...L.map(q => q[0])) - h), y = Math.round(Math.min(...L.map(q => q[1])) - h);
+  i.w = Math.max(10, Math.round(Math.max(...L.map(q => q[0])) + h - x)); i.h = Math.max(10, Math.round(Math.max(...L.map(q => q[1])) + h - y)); i.x = x; i.y = y;
+  i.p = P.map(([a, b, k]) => [Math.round(a - x), Math.round(b - y), ...(k ? [Math.round(k * 1000) / 1000] : [])]); return i;
+}
+// Không để vật nào ra ngoài mép trên hoặc trái: dời cả bản vẽ vào trong.
+function shiftIn(i) { const dx = Math.max(0, -i.x), dy = Math.max(0, -i.y); if (dx || dy) for (const k of [...S.items, S.bg, S.cad]) if (k) { k.x += dx; k.y += dy; } }
+const newWall = (P, c, rr) => setPts({ id: newId(), label: '', k: 'wall', t: Math.max(10, Math.round(.2 * S.m)), ...(c && { c: 1 }), ...(rr && { rr }) }, P);
+function wallLen(i) { const P = absPts(i); let L = 0; for (let n = 0; n < (i.c ? P.length : P.length - 1); n++) { const b = P[(n + 1) % P.length], q = [P[n], ...wallArc(P[n], b, P[n][2]), b]; for (let k = 1; k < q.length; k++) L += Math.hypot(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1]); } return L; }
+// Tường vẽ từ bản trước là khung chữ nhật: đổi sang dạng điểm để kéo chéo, bo góc được.
+function oldWall(i) { if (i.k !== 'wall' || i.p) return i; const hz = i.w >= i.h, t = Math.min(i.w, i.h); return { ...i, t, p: hz ? [[0, Math.round(t / 2)], [i.w, Math.round(t / 2)]] : [[Math.round(t / 2), 0], [Math.round(t / 2), i.h]] }; }
+
+// Hút điểm: đầu tường khác, rồi góc 45 độ, rồi độ dài tròn 5 cm. Giữ Shift thì luôn theo góc 45 độ.
+function snapPt(q, from, shift, skip) {
+  let best = null, d = 11 / z; for (const i of S.items) if (i.p && i.id !== skip) for (const v of absPts(i)) { const k = Math.hypot(v[0] - q.x, v[1] - q.y); if (k < d) { d = k; best = [v[0], v[1]]; } }
+  if (draft && draft.pts.length > 2) { const v = draft.pts[0]; if (Math.hypot(v[0] - q.x, v[1] - q.y) < 13 / z) return Object.assign([v[0], v[1]], { first: true }); }
+  if (best) return best; const g = S.m / 20;
+  if (!from) return [Math.round(q.x / g) * g, Math.round(q.y / g) * g];
+  const dx = q.x - from[0], dy = q.y - from[1], L = Math.round(Math.hypot(dx, dy) / g) * g; let a = Math.atan2(dy, dx); const u = Math.PI / 4, n = Math.round(a / u) * u; if (shift || Math.abs(a - n) < .07) a = n;
+  return [from[0] + L * Math.cos(a), from[1] + L * Math.sin(a)];
+}
+const angle = (a, b) => (Math.round(Math.atan2(a[1] - b[1], b[0] - a[0]) * 180 / Math.PI) + 360) % 360;
+function drawDraft(to) {
+  const P = [...draft.pts, ...(to ? [to] : [])], s = draft.svg; draft.to = to; s.replaceChildren(svgEl('polyline', { points: P.map(q => q[0] + ',' + q[1]).join(' '), 'stroke-width': Math.max(10, .2 * S.m) }));
+  for (const q of draft.pts) s.append(svgEl('circle', { cx: q[0], cy: q[1], r: 6 / z }));
+  if (to) { const a = draft.pts.at(-1); say(draft.num ? `Dài ${draft.num} m, bấm Enter để đặt điểm` : `Dài ${metre(Math.hypot(to[0] - a[0], to[1] - a[1]))} m, góc ${angle(a, to)}°. Gõ số rồi Enter để đặt đúng chiều dài.`); }
+}
+function draftDown(e) {
+  e.preventDefault(); const q = pos(e), last = draft && draft.pts.at(-1), v = snapPt(q, last, e.shiftKey);
+  if (!draft) { draft = { pts: [v], svg: svgEl('svg', { class: 'draft' }), num: '' }; world.append(draft.svg); drawDraft(); }
+  else if (v.first) return endDraft(true);
+  else if (Math.hypot(v[0] - last[0], v[1] - last[1]) > 4) { draft.pts.push(v); draft.num = ''; drawDraft(); }
+  // Nhấn giữ rồi kéo thì vẽ luôn một đoạn.
+  const x = e.clientX, y = e.clientY, one = draft.pts.length === 1;
+  track(() => {}, (ok, m) => { if (ok && draft && one && Math.hypot(m.clientX - x, m.clientY - y) > 14) { draft.pts.push(snapPt(pos(m), draft.pts[0], m.shiftKey)); endDraft(); } });
+}
+function endDraft(close) {
+  const P = draft.pts.filter((v, n, L) => !n || Math.hypot(v[0] - L[n - 1][0], v[1] - L[n - 1][1]) > 4); draft.svg.remove(); draft = null;
+  if (P.length > 1) change(() => { const w = newWall(P, close && P.length > 2); S.items.push(w); shiftIn(w); }); say(tool ? TIP : '');
+}
+vp.addEventListener('pointermove', e => { if (draft) drawDraft(snapPt(pos(e), draft.pts.at(-1), e.shiftKey)); });
+vp.addEventListener('dblclick', e => { if (draft) return endDraft(); const v = e.target.dataset && e.target.dataset.v, i = v !== undefined && picked()[0]; if (!i || !i.p) return;
+  // Nhấp đúp nút giữa đoạn để thêm điểm, nhấp đúp điểm để bỏ điểm.
+  change(() => { const P = absPts(i), n = +v; if (e.target.dataset.mid) { const b = P[(n + 1) % P.length], m = segMid(P[n], b); P[n][2] = 0; P.splice(n + 1, 0, [...m, 0]); } else if (P.length > 2) { P.splice(n, 1); if (P.length < 3) delete i.c; } setPts(i, P); }); });
+vp.addEventListener('contextmenu', e => { if (draft) { e.preventDefault(); endDraft(); } });
+function draftKey(k) {
+  if (k === 'escape' || k === 'enter' && !draft.num) return endDraft(), true;
+  if (k === 'enter') { const L = Number(draft.num.replace(',', '.')) * S.m, a = draft.pts.at(-1), b = draft.to; draft.num = ''; if (L > 0 && b) { const c = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; draft.pts.push([a[0] + (b[0] - a[0]) / c * L, a[1] + (b[1] - a[1]) / c * L]); drawDraft(); } return true; }
+  if (k === 'backspace') { if (draft.num) draft.num = draft.num.slice(0, -1); else if (draft.pts.length > 1) draft.pts.pop(); drawDraft(draft.to); return true; }
+  if (/^[\d.,]$/.test(k) && draft.num.length < 6) { draft.num += k === '.' ? ',' : k; drawDraft(draft.to); return true; }
+}
+
+// Nút chỉnh tường: vuông ở điểm, tròn ở giữa đoạn (kéo để uốn cong).
+const segMid = (a, b) => { const c = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, s = (a[2] || 0) * c / 2; return [(a[0] + b[0]) / 2 + (b[1] - a[1]) / c * s, (a[1] + b[1]) / 2 - (b[0] - a[0]) / c * s]; };
+function handles(i) {
+  const d = dom.get(i.id), P = absPts(i), put = (q, v, mid) => { const h = el('i', mid ? 'vh mid' : 'vh'); h.dataset.v = v; if (mid) h.dataset.mid = 1; h.title = mid ? 'Kéo để uốn cong, nhấp đúp để thêm điểm' : 'Kéo để đổi vị trí, nhấp đúp để bỏ điểm'; h.style.left = q[0] - i.x + 'px'; h.style.top = q[1] - i.y + 'px'; d.append(h); };
+  P.forEach((q, n) => { put(q, n); if (i.c || n < P.length - 1) put(segMid(q, P[(n + 1) % P.length]), n, true); });
+}
+function dragPoint(e, i, n, mid) {
+  const before = snap(), P0 = absPts(i), N = P0.length;
+  track(m => {
+    const q = pos(m), P = P0.map(v => [...v]);
+    if (mid) {
+      const a = P[n], b = P[(n + 1) % N], c = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, s = (q.x - (a[0] + b[0]) / 2) * (b[1] - a[1]) / c - (q.y - (a[1] + b[1]) / 2) * (b[0] - a[0]) / c;
+      let k = 2 * s / c; if (Math.abs(s) * z < 8) k = 0; P[n][2] = Math.max(-2, Math.min(2, k)); say(k ? `Uốn cong, độ sâu ${metre(Math.abs(P[n][2] * c / 2))} m` : 'Đoạn thẳng');
+    } else {
+      const near = i.c || n ? P[(n - 1 + N) % N] : P[1], v = snapPt(q, near, m.shiftKey, i.id); P[n][0] = v[0]; P[n][1] = v[1]; say(`Dài ${metre(Math.hypot(v[0] - near[0], v[1] - near[1]))} m, góc ${angle(near, v)}°`);
+    }
+    setPts(i, P); const d = dom.get(i.id); place(d, i); d.replaceChildren(wallSvg(i)); handles(i);
+  }, ok => { if (ok) shiftIn(i); finish(before, ok); });
+}
+for (const [id, k, lo] of [['#wT', 't', .05], ['#wR', 'rr', 0]]) $(id).onchange = e => { const i = picked()[0], v = Number(e.target.value.replace(',', '.')); if (!i || !i.p || !(v >= lo && v < 100)) return render(); change(() => { const P = absPts(i); i[k] = Math.round(v * S.m); if (!i[k]) delete i[k]; setPts(i, P); shiftIn(i); }); };
+$('#wC').onclick = () => { const i = picked()[0]; if (i && i.p) change(() => { const P = absPts(i); if (i.c) delete i.c; else i.c = 1; setPts(i, P); }); };
+$('#wS').onclick = () => { const i = picked()[0]; if (i && i.p) change(() => setPts(i, absPts(i).map(([x, y]) => [x, y]))); };
+$('#wX').onclick = () => { const n = S.items.filter(i => i.k === 'wall').length; if (n && confirm(`Xóa cả ${n} đoạn tường? Có thể bấm Hoàn tác.`)) change(() => { S.items = S.items.filter(i => i.k !== 'wall'); }); };
 const say = t => { $('#hint').textContent = t; };
 $('#addP').onclick = () => {
   const b = bounds(S.items.filter(i => i.k !== 'wall')), W = Math.round(len2('#pW', 20) * S.m), H = Math.round(len2('#pH', 15) * S.m), T = Math.max(10, Math.round(.2 * S.m)), has = S.items.some(i => i.k !== 'wall');
@@ -257,7 +332,7 @@ $('#addP').onclick = () => {
   let x = has ? Math.round((b.x + b.r - W) / 2) - T : PAD, y = has ? Math.round((b.y + b.b - H) / 2) - T : PAD; msg('');
   change(() => {
     const sx = Math.max(0, PAD / 2 - x), sy = Math.max(0, PAD / 2 - y); for (const i of [...S.items, S.bg, S.cad]) if (i) { i.x += sx; i.y += sy; } x += sx; y += sy;
-    for (const [a, c, w, h] of [[x, y, W + 2 * T, T], [x, y + H + T, W + 2 * T, T], [x, y, T, H + 2 * T], [x + W + T, y, T, H + 2 * T]]) S.items.push({ id: newId(), label: '', k: 'wall', x: a, y: c, w, h });
+    const h = T / 2, R = Number(String($('#pR').value).replace(',', '.')) || 0; S.items.push(newWall([[x + h, y + h], [x + W + T + h, y + h], [x + W + T + h, y + H + T + h], [x + h, y + H + T + h]], 1, Math.round(Math.max(0, Math.min(50, R)) * S.m)));
   }); fitAll();
 };
 const len2 = (id, d) => { const v = Number(String($(id).value).replace(',', '.')); return v > 1 && v < 200 ? v : d; };
@@ -285,6 +360,7 @@ $('#undo').onclick = () => travel(undo, redo); $('#redo').onclick = () => travel
 document.addEventListener('keydown', e => {
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox') return;
   const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey;
+  if (draft && !c && draftKey(k)) return e.preventDefault();
   if (c && k === 's') { e.preventDefault(); return save(); }
   if (c && k === 'z') { e.preventDefault(); return e.shiftKey ? travel(redo, undo) : travel(undo, redo); }
   if (c && k === 'y') { e.preventDefault(); return travel(redo, undo); }
@@ -331,7 +407,7 @@ window.addEventListener('beforeunload', e => { if (snap() !== saved) e.preventDe
 needAdmin('sodo').then(r => {
   if (!r.people) return msg(r.error);
   people = r.people; rev = r.rev;
-  S.items = r.layout.items.map(i => ({ ...i, x: i.x + PAD, y: i.y + PAD }));
+  S.items = r.layout.items.map(i => oldWall({ ...i, x: i.x + PAD, y: i.y + PAD }));
   S.bg = r.layout.bg ? { ...r.layout.bg, x: r.layout.bg.x + PAD, y: r.layout.bg.y + PAD } : null;
   if (r.layout.m) S.m = r.layout.m;
   if (r.layout.cad) { const { d, t, ...c } = r.layout.cad; CADS.goc = { d, t }; S.cad = { ...c, id: 'goc', x: c.x + PAD, y: c.y + PAD }; }
