@@ -131,7 +131,7 @@ function checkin(p, via, dev) {
   if (!store.db.settings.open) return { error: 'Chưa mở điểm danh. Vui lòng chờ Ban tổ chức.', closed: true };
   p.at = Date.now(); p.via = via; if (dev) p.dev = dev;
   store.save();
-  cast('checkin', { id: store.db.people.indexOf(p), at: p.at });
+  cast('checkin', { id: store.db.people.indexOf(p), at: p.at, self: !!p.dev });
   return { ok: true };
 }
 async function qrSvg(res, p) {
@@ -139,7 +139,7 @@ async function qrSvg(res, p) {
   res.end(await QRCode.toString(urlOf(p), { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }));
 }
 // full: dành cho người đã đăng nhập; trang công khai của CBNV không kèm email.
-const full = p => ({ ...card(p), id: store.db.people.indexOf(p), email: p.email });
+const full = p => ({ ...card(p), id: store.db.people.indexOf(p), email: p.email, self: !!(p.at && p.dev) });
 const card = p => ({ code: p.code, name: p.name, dept: p.dept, role: p.role, seat: p.seat, at: p.at });
 
 // ---------- http ----------
@@ -264,7 +264,7 @@ async function api(req, res, url) {
   if (p === '/api/admin') return json(res, 200, { me: { ...me, top }, rev: db.rev, layout: db.layout, host: host(), ips: ips(), port: PORT, base: base(), link: can(me, 'diemdanh') ? staffLink('') : '', https: HTTPS, mail: store.mailTail(), online: HOSTED, logo: logoTag(),
     volatile: HOSTED && !store.usesPg && !process.env.RAILWAY_VOLUME_MOUNT_PATH && !process.env.DATA_DIR,
     settings: { ...db.settings, secret: undefined, logo: undefined, users: undefined, acts: undefined, defPw: undefined, staffCode: top ? db.settings.staffCode : undefined, adminCode: HOSTED || !top ? undefined : adminCode() },
-    seats: db.layout.items.filter(i => i.seat).length, people: db.people.map((x, id) => (top ? { id, ...x } : full(x))) });
+    seats: db.layout.items.filter(i => i.seat).length, people: db.people.map((x, id) => (top ? { id, ...x, self: !!(x.at && x.dev) } : full(x))) });
   if (p === '/api/tai-khoan' && !post) return json(res, 200, { jobs: acc.JOBS, users: acc.list().map(acc.view), defPw: db.settings.defPw || '', acts: (db.settings.acts || []).slice(0, 100), url: base() });
   if (p === '/api/saoluu.json') { const all = await store.exportAll(); res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="data.json"' }); return res.end(all); }
   if (p === '/api/qr.zip') {

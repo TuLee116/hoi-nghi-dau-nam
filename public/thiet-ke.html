@@ -12,8 +12,9 @@
 <aside id="pL">
 <section id="sel" hidden><h2 id="selT"></h2>
 <div id="one"><label id="codeL">Mã ghế<input id="code" autocomplete="off"></label><label id="whoL">Người ngồi<select id="who"></select></label>
-<div class="two" id="whL"><label>Ngang (m)<input id="w" type="number" min="0.05" step="0.05"></label><label>Dọc (m)<input id="h" type="number" min="0.05" step="0.05"></label></div><div id="wallL"><p class="mut" id="wLen"></p><div class="two"><label>Bề dày (m)<input id="wT" inputmode="decimal"></label><label>Bo góc (m)<input id="wR" inputmode="decimal"></label></div><div class="b"><button id="wC">Khép kín</button><button id="wS">Bỏ uốn cong</button></div><p class="mut help">Kéo nút vuông để đổi góc, kéo nút tròn để uốn cong. Nhấp đúp nút tròn để thêm điểm, nút vuông để bỏ điểm.</p></div><button id="turn">Xoay 90°</button></div>
+<div class="two" id="whL"><label>Ngang (m)<input id="w" type="number" min="0.05" step="0.05"></label><label>Dọc (m)<input id="h" type="number" min="0.05" step="0.05"></label></div><div id="wallL"><p class="mut" id="wLen"></p><div class="two"><label>Bề dày (m)<input id="wT" inputmode="decimal"></label><label>Bo góc (m)<input id="wR" inputmode="decimal"></label></div><div class="b"><button id="wC">Khép kín</button><button id="wS">Bỏ uốn cong</button></div><p class="mut help">Kéo nút vuông để đổi góc, kéo nút tròn để uốn cong. Nhấp đúp nút tròn để thêm điểm, nút vuông để bỏ điểm.</p></div><div id="rotL"><label>Góc xoay (độ)<div class="rr"><input id="rR0" type="range" min="0" max="359" step="1" aria-label="Kéo để xoay"><input id="rA0" type="number" min="0" max="360" step="1" aria-label="Góc xoay"></div></label></div><button id="turn">Xoay thêm 90°</button></div>
 <div id="many"><div class="b"><button data-al="y">Thẳng hàng</button><button data-al="x">Thẳng cột</button><button data-al="d">Giãn đều</button></div>
+<label>Xoay cả nhóm (độ)<div class="rr"><button type="button" data-rot="-15">−15°</button><button type="button" data-rot="15">+15°</button><input id="gA" type="number" min="0" max="360" value="45" aria-label="Góc xoay cả nhóm"><button type="button" id="gGo">Xoay</button></div></label>
 <label>Đánh số lại từ<input id="from" placeholder="Ví dụ: C01" autocomplete="off"></label><button id="renum">Đánh số lại</button></div>
 <div class="b"><button id="dup">Nhân bản</button><button class="bad" id="del">Xóa</button></div></section>
 <div class="cadbox"><button class="gold" id="cadA">Mở bản vẽ AutoCAD</button><input type="file" id="cadF" accept=".dwg,.dxf" hidden><p class="mut">Đọc file DWG hoặc DXF, tự nhận ra ghế và giữ tường, cửa, cột.</p><button id="cadD" class="bad" hidden>Bỏ nét bản vẽ</button></div>
@@ -26,7 +27,7 @@
 <details><summary>Ảnh mặt bằng làm nền</summary><p class="mut">Ảnh chỉ hiện ở trang này để xếp ghế theo.</p><button id="bgA">Chọn ảnh JPG hoặc PNG</button><input type="file" id="bgF" accept="image/*" hidden>
 <div id="bgC" hidden><label>Cỡ ảnh nền<input id="bgW" type="range" min="300" max="8000" step="10"></label><label class="ck"><input type="checkbox" id="bgM"> Kéo chuột để di chuyển ảnh nền</label><button class="bad" id="bgD">Bỏ ảnh nền</button></div></details>
 <button class="bad" id="clear">Xóa trắng sơ đồ</button>
-<p class="mut help">Kéo để di chuyển. Kéo vùng trống để chọn nhiều, giữ Shift để chọn thêm. Phím mũi tên chỉnh từng chút, Delete để xóa.</p>
+<p class="mut help">Kéo để di chuyển. Kéo vùng trống để chọn nhiều, giữ Shift để chọn thêm. Kéo chấm tròn phía trên vật đang chọn để xoay. Phím mũi tên chỉnh từng chút, Delete để xóa.</p>
 </aside>
 <aside id="pP" hidden><p class="mut">Kéo tên vào ghế, hoặc bấm tên rồi bấm ghế. Kéo người từ ghế này sang ghế khác để đổi chỗ, kéo về đây để bỏ ghế.</p>
 <div class="b"><button id="auto">Tự xếp người chưa có ghế</button><button id="none">Bỏ xếp tất cả</button></div>

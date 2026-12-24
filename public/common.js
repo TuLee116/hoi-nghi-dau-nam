@@ -150,6 +150,7 @@ function cadSvg(c) {
 // Một ô trên sơ đồ, dùng chung cho màn chiếu, điện thoại và trang thiết kế.
 function mapItem(i, p, names = true) {
   const k = !i.seat && kind(i), d = el('div', i.seat ? 'seat' + (p ? (p.at ? ' on' : '') : ' free') : 'lab' + (i.round ? ' round' : k ? ' k-' + k : ''));
+  if (i.a) { d.style.transform = `rotate(${i.a}deg)`; if (i.a > 90 && i.a <= 270) d.classList.add('flip'); }
   if (i.seat) {
     d.dataset.seat = i.seat; d.append(el('b', '', i.seat));
     if (p && names) { d.append(el('span', '', p.name)); d.title = `${p.name}${p.dept ? ' - ' + p.dept : ''}`; }
@@ -176,7 +177,7 @@ function drawMap(box, layout, people, { names = true, phone = false } = {}) {
     inner.append(d); all.push([d, i]);
   }
   // Sơ đồ thẳng hàng được kéo giãn cho đầy màn hình; có bàn tròn thì giữ đúng tỷ lệ.
-  const round = !!layout.cad || layout.items.some(i => i.round || i.k === 'wall');
+  const round = !!layout.cad || layout.items.some(i => i.round || i.a || i.k === 'wall');
   const fit = () => {
     let sx, sy;
     if (phone) {

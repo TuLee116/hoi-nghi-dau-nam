@@ -24,13 +24,15 @@ function travel(from, to) { if (!from.length) return; to.push(snap()); S = JSON.
 
 function worldSize() {
   let w = 1600, h = 900;
-  for (const i of S.items) { w = Math.max(w, i.x + i.w + 300); h = Math.max(h, i.y + i.h + 300); }
+  for (const k of S.items) { const i = outer(k); w = Math.max(w, i.x + i.w + 300); h = Math.max(h, i.y + i.h + 300); }
   if (S.cad) { w = Math.max(w, S.cad.x + S.cad.w + 100); h = Math.max(h, S.cad.y + S.cad.h + 100); }
   if (S.bg) { w = Math.max(w, S.bg.x + S.bg.w + 50); h = Math.max(h, S.bg.y + S.bg.h + 50); }
   world.style.width = w + 'px'; world.style.height = h + 'px'; world.style.transform = `scale(${z})`;
   $('#size').style.width = w * z + 'px'; $('#size').style.height = h * z + 'px'; world.style.setProperty('--g', S.m + 'px'); world.style.setProperty('--l', Math.max(1, 1 / z) + 'px'); world.style.setProperty('--k', 1 / z); rulers();
 }
-const place = (d, i) => Object.assign(d.style, { left: i.x + 'px', top: i.y + 'px', width: i.w + 'px', height: i.h + 'px' });
+const place = (d, i) => Object.assign(d.style, { left: i.x + 'px', top: i.y + 'px', width: i.w + 'px', height: i.h + 'px', transform: i.a ? `rotate(${i.a}deg)` : '' });
+// Khung thẳng bao quanh vật đã xoay.
+function outer(i) { if (!i.a) return i; const t = i.a * Math.PI / 180, w = Math.abs(i.w * Math.cos(t)) + Math.abs(i.h * Math.sin(t)), h = Math.abs(i.w * Math.sin(t)) + Math.abs(i.h * Math.cos(t)); return { x: i.x + (i.w - w) / 2, y: i.y + (i.h - h) / 2, w, h }; }
 let c0 = null;
 function render() {
   const count = {}, seatWho = new Map(Object.entries(S.who).map(([c, id]) => [id, people.find(p => p.email === c)]));
@@ -44,7 +46,8 @@ function render() {
     if (i.seat && count[canon(i.seat)] > 1) d.classList.add('dup');
     place(d, i); fontFit(d, i, i.w, i.h); dom.set(i.id, d); world.append(d);
   }
-  if (sel.size === 1 && mode === 'L') { const o = byId([...sel][0]); if (o.p) handles(o); else dom.get(o.id).append(el('i', 'rz')); }
+  if (sel.size === 1 && mode === 'L') { const o = byId([...sel][0]); if (o.p) handles(o); else dom.get(o.id).append(el('i', 'rz'), rotKnob()); }
+  if (sel.size > 1 && mode === 'L') { const b = bounds(picked()), g = el('div', 'gbox'); place(g, { x: b.x, y: b.y, w: b.r - b.x, h: b.b - b.y }); g.append(rotKnob()); world.append(g); }
   if (draft) world.append(draft.svg);
   worldSize(); panel(); list();
   $('#undo').disabled = !undo.length; $('#redo').disabled = !redo.length;
@@ -57,7 +60,7 @@ function panel() {
   $('#selT').textContent = one ? (one.seat ? `Ghế ${one.seat}` : one.label || KIND[one.k] || 'Nhãn') : `Đang chọn ${L.length} mục`;
   $('#one').hidden = !one; $('#many').hidden = !!one;
   if (one) {
-    $('#codeL').firstChild.textContent = one.seat ? 'Mã ghế' : 'Chữ hiển thị'; $('#code').value = one.seat || one.label; $('#w').value = (one.w / S.m).toFixed(2); $('#h').value = (one.h / S.m).toFixed(2); $('#whoL').hidden = !one.seat; $('#codeL').hidden = one.k === 'wall' || one.k === 'col'; $('#turn').hidden = !!one.seat; $('#whL').hidden = !!one.p; $('#wallL').hidden = !one.p;
+    $('#codeL').firstChild.textContent = one.seat ? 'Mã ghế' : 'Chữ hiển thị'; $('#code').value = one.seat || one.label; $('#w').value = (one.w / S.m).toFixed(2); $('#h').value = (one.h / S.m).toFixed(2); $('#whoL').hidden = !one.seat; $('#codeL').hidden = one.k === 'wall' || one.k === 'col'; $('#turn').hidden = false; $('#rotL').hidden = !!one.p; $('#rA0').value = $('#rR0').value = one.a || 0; $('#whL').hidden = !!one.p; $('#wallL').hidden = !one.p;
     if (one.p) { $('#wT').value = (one.t / S.m).toFixed(2); $('#wR').value = ((one.rr || 0) / S.m).toFixed(2); $('#wC').textContent = one.c ? 'Mở khép kín' : 'Khép kín'; $('#wC').hidden = one.p.length < 3; $('#wS').hidden = !one.p.some(q => q[2]); $('#wLen').textContent = `Tổng chiều dài ${metre(wallLen(one))} m`; }
     if (one.seat) { const p = sitter(one.id); $('#who').replaceChildren(new Option('(Trống)', ''), ...people.map(x => new Option(`${x.name} (${x.email})${S.who[x.email] && x !== p ? ', đã có ghế' : ''}`, x.email))); $('#who').value = p ? p.email : ''; }
   }
@@ -76,7 +79,7 @@ function zoom(v, cx = vp.clientWidth / 2, cy = vp.clientHeight / 2) {
   const n = Math.max(.15, Math.min(v, 3)), x = (vp.scrollLeft + cx) / z, y = (vp.scrollTop + cy) / z;
   z = n; worldSize(); vp.scrollLeft = x * z - cx; vp.scrollTop = y * z - cy;
 }
-function bounds(L = S.cad ? [...S.items, S.cad] : S.items) { return L.length ? { x: Math.min(...L.map(i => i.x)), y: Math.min(...L.map(i => i.y)), r: Math.max(...L.map(i => i.x + i.w)), b: Math.max(...L.map(i => i.y + i.h)) } : { x: PAD, y: PAD, r: PAD, b: PAD - 40 }; }
+function bounds(L0 = S.cad ? [...S.items, S.cad] : S.items) { const L = L0.map(outer); return L.length ? { x: Math.min(...L.map(i => i.x)), y: Math.min(...L.map(i => i.y)), r: Math.max(...L.map(i => i.x + i.w)), b: Math.max(...L.map(i => i.y + i.h)) } : { x: PAD, y: PAD, r: PAD, b: PAD - 40 }; }
 function fitAll() { const b = bounds(); zoom(Math.min(1.5, vp.clientWidth / (b.r - b.x + 80), vp.clientHeight / (b.b - b.y + 80))); vp.scrollLeft = (b.x - 40) * z; vp.scrollTop = (b.y - 40) * z; }
 $('#zi').onclick = () => zoom(z * 1.25); $('#zo').onclick = () => zoom(z / 1.25); $('#zf').onclick = fitAll;
 vp.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); const r = vp.getBoundingClientRect(); zoom(z * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
@@ -96,6 +99,7 @@ world.addEventListener('pointerdown', e => {
   const t = e.target.closest('.it'), i = t && byId(t.dataset.id), a = pos(e);
   if (mode === 'P') { if (i && i.seat) dragPerson(e, sitter(i.id), i); return; }
   e.preventDefault();
+  if (e.target.classList.contains('rot')) return dragRotate(e);
   if (e.target.dataset.v !== undefined) return dragPoint(e, i, +e.target.dataset.v, !!e.target.dataset.mid);
   if (S.bg && $('#bgM').checked) {
     const o = { ...S.bg }, before = snap(), im = world.querySelector('img');
@@ -106,13 +110,15 @@ world.addEventListener('pointerdown', e => {
     let b = a;
     return track(m => { b = pos(m); Object.assign(q.style, { left: Math.min(a.x, b.x) + 'px', top: Math.min(a.y, b.y) + 'px', width: Math.abs(a.x - b.x) + 'px', height: Math.abs(a.y - b.y) + 'px' }); }, ok => {
       const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y); sel = keep;
-      if (ok && x1 - x0 + y1 - y0 > 6) S.items.forEach(k => { if (k.p ? k.x > x0 && k.x + k.w < x1 && k.y > y0 && k.y + k.h < y1 : k.x < x1 && k.x + k.w > x0 && k.y < y1 && k.y + k.h > y0) sel.add(k.id); });
+      if (ok && x1 - x0 + y1 - y0 > 6) S.items.forEach(k => { if (k.p ? k.x > x0 && k.x + k.w < x1 && k.y > y0 && k.y + k.h < y1 : hits(outer(k), x0, x1, y0, y1)) sel.add(k.id); });
       render();
     });
   }
   if (e.target.classList.contains('rz')) {
     const o = { ...i }, before = snap();
-    return track(m => { const p = pos(m); i.w = Math.max(10, Math.round((o.w + p.x - a.x) / 5) * 5); i.h = Math.max(10, Math.round((o.h + p.y - a.y) / 5) * 5); say(`${metre(i.w)} × ${metre(i.h)} m`); place(t, i); fontFit(t, i, i.w, i.h); }, ok => finish(before, ok));
+    return track(m => { const p = pos(m); const t = (o.a || 0) * Math.PI / 180, C = Math.cos(t), N = Math.sin(t), ux = p.x - a.x, uy = p.y - a.y; i.w = Math.max(10, Math.round((o.w + ux * C + uy * N) / 5) * 5); i.h = Math.max(10, Math.round((o.h - ux * N + uy * C) / 5) * 5);
+      // Giữ nguyên góc đối diện khi vật đang nghiêng.
+      const dw = (i.w - o.w) / 2, dh = (i.h - o.h) / 2; i.x = Math.round(o.x + o.w / 2 + dw * C - dh * N - i.w / 2); i.y = Math.round(o.y + o.h / 2 + dw * N + dh * C - i.h / 2); say(`${metre(i.w)} × ${metre(i.h)} m`); place(t, i); fontFit(t, i, i.w, i.h); }, ok => finish(before, ok));
   }
   // Bấm vào bàn thì chọn cả bàn lẫn ghế quanh bàn.
   const grp = i.round && i.g ? S.items.filter(k => k.g === i.g).map(k => k.id) : [i.id];
@@ -123,6 +129,7 @@ world.addEventListener('pointerdown', e => {
   track(m => {
     const p = pos(m); let dx = p.x - a.x, dy = p.y - a.y;
     if (!moved && Math.hypot(dx, dy) * z < 4) return;
+    if (!moved) world.querySelectorAll('.gbox').forEach(g => g.remove());
     moved = true;
     // Hút theo mép ô khác, không có thì theo bước 5.
     const near = (v, key) => rest.reduce((b, k) => (Math.abs(k[key] - v) < Math.abs(b - v) ? k[key] : b), Infinity);
@@ -216,7 +223,12 @@ $('#code').onchange = e => {
   } else change(() => { i.label = v.slice(0, 80); });
 };
 for (const k of ['w', 'h']) $('#' + k).onchange = e => { const i = picked()[0]; if (i) change(() => { i[k] = Math.max(10, Math.min(20000, Math.round(+e.target.value * S.m) || i[k])); }); };
-$('#turn').onclick = () => { const i = picked()[0]; if (i && i.p) return change(() => { const cx = i.x + i.w / 2, cy = i.y + i.h / 2; setPts(i, i.p.map(([x, y, b]) => [cx + i.h / 2 - y, cy - i.w / 2 + x, b])); shiftIn(i); }); if (i) change(() => { const cx = i.x + i.w / 2, cy = i.y + i.h / 2; [i.w, i.h] = [i.h, i.w]; i.x = Math.max(0, Math.round(cx - i.w / 2)); i.y = Math.max(0, Math.round(cy - i.h / 2)); i.r = ((i.r || 0) + 1) % 4; }); };
+$('#turn').onclick = () => turnBy(90);
+const setAngle = v => { const i = picked()[0]; if (i && !i.p && Number.isFinite(v)) turnBy(norm(v) - (i.a || 0)); };
+$('#rA0').onchange = e => setAngle(Number(e.target.value)); $('#rR0').onchange = e => setAngle(Number(e.target.value));
+$('#rR0').oninput = e => { const i = picked()[0], d = i && dom.get(i.id); $('#rA0').value = e.target.value; if (d) d.style.transform = `rotate(${e.target.value}deg)`; };
+document.querySelectorAll('[data-rot]').forEach(b => { b.onclick = () => turnBy(Number(b.dataset.rot)); });
+$('#gGo').onclick = () => { turnBy(norm(Number($('#gA').value) || 0)); };
 $('#who').onchange = e => { const i = picked()[0], p = i && sitter(i.id); if (!i) return; if (e.target.value) assign(e.target.value, i.id); else if (p) change(() => { delete S.who[p.email]; }); };
 document.querySelectorAll('[data-al]').forEach(b => { b.onclick = () => change(() => {
   const L = picked(), k = b.dataset.al;
@@ -254,6 +266,32 @@ function setPts(i, P) {
   const h = i.t / 2, x = Math.round(Math.min(...L.map(q => q[0])) - h), y = Math.round(Math.min(...L.map(q => q[1])) - h);
   i.w = Math.max(10, Math.round(Math.max(...L.map(q => q[0])) + h - x)); i.h = Math.max(10, Math.round(Math.max(...L.map(q => q[1])) + h - y)); i.x = x; i.y = y;
   i.p = P.map(([a, b, k]) => [Math.round(a - x), Math.round(b - y), ...(k ? [Math.round(k * 1000) / 1000] : [])]); return i;
+}
+const hits = (o, x0, x1, y0, y1) => o.x < x1 && o.x + o.w > x0 && o.y < y1 && o.y + o.h > y0;
+// ---------- xoay tự do ----------
+const rotKnob = () => { const k = el('i', 'rot'); k.title = 'Kéo để xoay. Tự khớp mỗi 15 độ, giữ Shift để xoay từng độ.'; return k; };
+const norm = a => ((Math.round(a) % 360) + 360) % 360;
+// Xoay các vật quanh một tâm, tính từ bản gốc để không dồn sai số. Bàn tròn chỉ đổi vị trí, chữ vẫn thẳng.
+function rotateSet(from, deg, c) {
+  const t = deg * Math.PI / 180, C = Math.cos(t), N = Math.sin(t), turn = (x, y) => [c.x + (x - c.x) * C - (y - c.y) * N, c.y + (x - c.x) * N + (y - c.y) * C];
+  for (const o of from) {
+    const i = byId(o.id); if (!i) continue;
+    if (o.p) { Object.assign(i, { x: o.x, y: o.y }); setPts(i, o.p.map(([x, y, b]) => [...turn(x + o.x, y + o.y), b || 0])); continue; }
+    const [x, y] = turn(o.x + o.w / 2, o.y + o.h / 2); i.x = Math.round(x - o.w / 2); i.y = Math.round(y - o.h / 2); if (o.round) continue;
+    const a = norm((o.a || 0) + deg); if (a) i.a = a; else delete i.a;
+  }
+}
+const pivot = L => { if (L.length === 1) return { x: L[0].x + L[0].w / 2, y: L[0].y + L[0].h / 2 }; const b = bounds(L); return { x: (b.x + b.r) / 2, y: (b.y + b.b) / 2 }; };
+const inside = () => { const b = bounds(S.items); shiftIn({ x: Math.floor(b.x), y: Math.floor(b.y) }); };
+const turnBy = deg => { const L = picked(); if (L.length && deg) change(() => { rotateSet(L.map(i => ({ ...i })), deg, pivot(L)); inside(); }); };
+function dragRotate(e) {
+  const before = snap(), L = picked().map(i => ({ ...i })), c = pivot(L), a0 = L.length === 1 ? L[0].a || 0 : 0; e.preventDefault();
+  track(m => {
+    const p = pos(m); let a = Math.atan2(p.y - c.y, p.x - c.x) * 180 / Math.PI + 90; if (!m.shiftKey) { const n = Math.round(a / 15) * 15; if (Math.abs(a - n) < 4) a = n; } a = norm(a);
+    rotateSet(L, a - a0, c); say(`Góc xoay ${a}°`);
+    for (const o of L) { const i = byId(o.id), d = dom.get(o.id); place(d, i); if (i.p) d.replaceChildren(wallSvg(i)); }
+    const g = world.querySelector('.gbox'); if (g) g.style.transform = `rotate(${a}deg)`;
+  }, ok => { if (ok) inside(); finish(before, ok); });
 }
 // Không để vật nào ra ngoài mép trên hoặc trái: dời cả bản vẽ vào trong.
 function shiftIn(i) { const dx = Math.max(0, -i.x), dy = Math.max(0, -i.y); if (dx || dy) for (const k of [...S.items, S.bg, S.cad]) if (k) { k.x += dx; k.y += dy; } }

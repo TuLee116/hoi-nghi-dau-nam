@@ -9,7 +9,7 @@ CÁCH VẬN HÀNH CHÍNH: CBNV TỰ ĐIỂM DANH
 - Cách này không cần in thẻ QR. Thẻ QR từng người vẫn dùng được nếu muốn lễ tân quét.
 
 MÀN HÌNH QR Ở SẢNH
-1. Trang Quản trị, mục "CBNV tự điểm danh": bấm "Chép link màn hình QR", mở link trên máy nối màn hình, bấm F11.
+1. Trang Quản trị, mục "Vận hành điểm danh": bấm "Chép link màn hình QR", mở link trên máy nối màn hình, bấm F11.
    Có thể mở trên nhiều màn hình cùng lúc. Link có quyền lễ tân nên không gửi cho CBNV.
 2. Tắt chế độ tự tắt màn hình của máy. Đặt các màn hình cách xa nhau để khách không dồn một chỗ.
 
@@ -52,6 +52,8 @@ CHUẨN BỊ (trước hội nghị)
      Vẽ tường: bấm từng điểm, đi chéo hay thẳng đều được; nhấp đúp hoặc Enter để xong, bấm lại điểm đầu để khép kín.
      Đang vẽ thì gõ chiều dài rồi Enter để đặt đúng kích thước; giữ Shift để khóa góc 45 độ.
      Bấm vào tường đã vẽ: kéo nút vuông để đổi góc, kéo nút tròn để uốn cong, nhập "Bo góc" theo mét.
+     Xoay sân khấu, ghế, bàn, cửa: chọn vật rồi kéo chấm tròn phía trên, hoặc nhập góc 0 đến 360 độ. Chọn nhiều ghế
+     thì xoay được cả khối ghế.
    - Xếp người: kéo tên CBNV vào ghế, kéo từ ghế này sang ghế khác để đổi chỗ.
    - Bấm "Lưu sơ đồ" thì màn chiếu và điện thoại mới đổi theo. Nên chốt chỗ ngồi trước khi in thẻ.
    Logo và tên đơn vị: nhập ở mục "Thông tin hội nghị" trong trang Quản trị.
@@ -60,7 +62,7 @@ CHUẨN BỊ (trước hội nghị)
    sẽ dùng, chọn đúng địa chỉ đó trong "Địa chỉ máy chủ ghi trong mã QR", bấm "Lưu thông tin".
 5. (Chỉ khi dùng thẻ QR) Bấm "In thẻ QR" (8 thẻ mỗi trang A4) hoặc "Tải ảnh QR từng người" (file nén) để gửi qua Zalo.
    Mỗi CBNV có một mã riêng. CBNV mở mã của mình chỉ xem được số ghế, không tự điểm danh được.
-6. Trang Quản trị, mục "Người được phân công quét": gõ tên lễ tân (không bắt buộc), rồi cho người đó
+6. Trang Quản trị, mục "Vận hành điểm danh", phần "Người được phân công quét": gõ tên lễ tân (không bắt buộc), rồi cho người đó
    dùng điện thoại quét mã hiện ra, hoặc bấm "Chép link cho lễ tân" để gửi riêng.
    Mở một lần là vào thẳng trang quét, dùng được 7 ngày, không phải nhập gì.
 
