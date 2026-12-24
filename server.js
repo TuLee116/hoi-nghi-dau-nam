@@ -218,9 +218,9 @@ async function api(req, res, url) {
   // ----- từ đây chỉ dành cho quản trị -----
   if (me.role !== 'admin') return json(res, 403, { error: 'Trang này cần mã quản trị.', login: true });
 
-  if (p === '/api/admin') return json(res, 200, { rev: db.rev, layout: db.layout, host: host(), ips: ips(), port: PORT, base: base(), link: staffLink(''), https: HTTPS, online: HOSTED,
+  if (p === '/api/admin') return json(res, 200, { rev: db.rev, layout: db.layout, host: host(), ips: ips(), port: PORT, base: base(), link: staffLink(''), https: HTTPS, online: HOSTED, logo: logoTag(),
     volatile: HOSTED && !store.usesPg && !process.env.RAILWAY_VOLUME_MOUNT_PATH && !process.env.DATA_DIR,
-    settings: { ...db.settings, secret: undefined, adminCode: HOSTED ? undefined : adminCode() },
+    settings: { ...db.settings, secret: undefined, logo: undefined, adminCode: HOSTED ? undefined : adminCode() },
     seats: db.layout.items.filter(i => i.seat).length, people: db.people.map((x, id) => ({ id, ...x })) });
   if (p === '/api/saoluu.json') { const all = await store.exportAll(); res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="data.json"' }); return res.end(all); }
   if (p === '/api/qr.zip') {
@@ -262,6 +262,14 @@ async function api(req, res, url) {
     if (r.error) return json(res, 400, r);
     tries.clear(); refresh();
     return json(res, 200, r);
+  }
+  // Logo nằm trong dữ liệu, không nằm trong mã nguồn vì repo có thể công khai. Gửi rỗng để bỏ logo.
+  if (p === '/api/logo') {
+    const img = await body(req, 1e6);
+    if (img.length && (img.length < 60 || img.readUInt32BE(0) !== 0x89504e47)) return json(res, 400, { error: 'Logo không hợp lệ.' });
+    if (img.length) db.settings.logo = img.toString('base64'); else delete db.settings.logo;
+    store.save();
+    return json(res, 200, { ok: true });
   }
   if (p === '/api/nen') {
     const img = await body(req);
@@ -320,8 +328,14 @@ async function api(req, res, url) {
   json(res, 404, { error: 'Không tìm thấy.' });
 }
 
+const logoTag = () => (store.db.settings.logo ? crypto.createHash('sha1').update(store.db.settings.logo).digest('hex').slice(0, 10) : '');
 const zipped = new Map();
 function page(req, res, p) {
+  if (p === '/logo') {
+    const l = store.db.settings.logo;
+    if (!l) { res.writeHead(404, { 'Cache-Control': 'no-store' }); return res.end(); }
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300' }); return res.end(Buffer.from(l, 'base64'));
+  }
   const d = /^\/d(?:\/([a-f0-9]{12}))?\/?$/.exec(p);
   if (d) { if (d[1]) openSelf(req, res, d[1]); p = '/d.html'; }
   const name = PAGES[p] || (/^\/c\/\d+$/.test(p) ? 'c.html' : p.slice(1));

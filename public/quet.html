@@ -1,29 +1,28 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quét điểm danh</title>
 <link rel="stylesheet" href="/common.css"><style>
-body{max-width:1000px;margin:auto;padding:12px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}h1{font-size:18px;line-height:1.25}header p{font-size:14px}
-#n{font-size:20px;font-weight:800;white-space:nowrap}
+.hd .in,main{max-width:1000px}.hd .in{padding:10px 12px}main{margin:auto;padding:12px}h1{font-size:18px;line-height:1.25}header p{font-size:14px}.logo{height:42px;max-width:32vw}@media(max-width:480px){.logo{display:none}}
+#n{color:var(--lamp);font-size:20px;font-weight:800;white-space:nowrap}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}@media(max-width:760px){.g{grid-template-columns:1fr;gap:10px}}
-#cam{position:relative;background:#10172a;border-radius:14px;overflow:hidden;height:min(40vh,400px);display:grid;place-items:center;color:#fff;text-align:center}
+#cam{position:relative;background:#0a1a3c;border-radius:14px;overflow:hidden;height:min(40vh,400px);display:grid;place-items:center;color:#fff;text-align:center}
 #v{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
 #cam p{padding:16px;position:relative}#cam.off #v{visibility:hidden}
-#cam:not(.off)::after{content:"";position:absolute;width:min(56%,230px);aspect-ratio:1;border:4px solid rgba(255,255,255,.85);border-radius:18px;pointer-events:none}
+#cam:not(.off)::after{content:"";position:absolute;width:min(56%,230px);aspect-ratio:1;border:4px solid var(--champ);border-radius:18px;pointer-events:none}
 #cam.pause::after{opacity:0}#cam.pause #v{opacity:.35}
 #res{border-radius:14px;border:2px solid var(--line);background:#fff;padding:16px 18px;min-height:150px;display:flex;flex-direction:column;justify-content:center;gap:3px}
 #res b{font-size:27px;line-height:1.2;font-weight:800;text-wrap:balance}#res strong{font-size:42px;line-height:1.15;font-weight:800}#res .em{overflow-wrap:anywhere}
-#res.ok{background:#d9f2e4;border-color:#176b45}#res.again{background:#fff0c9;border-color:#b98500}#res.bad{background:#fbe0e0;border-color:#a82a2a}
+#res.ok{background:var(--okbg);border-color:#168466}#res.again{background:var(--warnbg);border-color:var(--champ3)}#res.bad{background:var(--badbg);border-color:var(--bad)}
 .act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.act button{min-height:54px}
 #man{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px}
 #man input{min-height:50px;font-size:17px}#list{display:grid;gap:8px}
 .row{display:block;width:100%;text-align:left;white-space:normal;min-height:58px;line-height:1.35}.row small{display:block;font-weight:400;color:var(--mut);overflow-wrap:anywhere}
-#warn{background:#fff0c9;color:var(--warn);padding:10px 14px;border-radius:8px;margin-bottom:10px;font-weight:600}
+#warn{background:var(--warnbg);border-left:4px solid var(--champ);color:var(--warn);padding:10px 14px;border-radius:8px;margin-bottom:10px;font-weight:600}
 </style></head><body>
-<header><div><h1>Quét điểm danh</h1><p class="mut" id="by"></p></div><span id="n"></span></header>
+<header class="hd"><div class="in"><img class="logo" src="/logo" alt="" onerror="this.remove()"><div class="tt"><h1>Quét điểm danh</h1><p class="mut" id="by"></p></div><span id="n"></span></div></header><main>
 <p id="warn" hidden>Điểm danh đang đóng. Báo quản trị mở trước khi đón khách.</p>
 <div class="g"><div id="cam" class="off"><video id="v" muted playsinline></video><p id="cm" role="status">Đang mở camera…</p></div>
 <div><div id="res" role="status"><p class="mut">Đưa mã QR của khách vào khung hình.</p></div>
 <div class="act"><button class="bad" id="wrong" disabled>Báo sai</button><button id="hand">Nhập tay</button></div></div></div>
-<section id="man" hidden><p id="mt" role="status"></p><label for="q">Email hoặc họ tên</label><input id="q" type="search" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="list"></div><button id="close">Quay lại quét</button></section>
+<section id="man" hidden><p id="mt" role="status"></p><label for="q">Email hoặc họ tên</label><input id="q" type="search" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="list"></div><button id="close">Quay lại quét</button></section></main>
 <script src="/common.js"></script><script src="/jsQR.js"></script><script>
 let people = [], open = true, last = null, manual = false, busy = false;
 const top_ = () => { $('#n').textContent = `${people.filter(p => p.at).length} / ${people.length}`; $('#warn').hidden = open; };
