@@ -37,7 +37,7 @@ CHUẨN BỊ (trước hội nghị)
    Mỗi người phải có Email riêng: hệ thống dùng email để phân biệt vì họ tên có thể trùng.
    Sửa email của một người sau khi in thẻ thì thẻ cũ của người đó hết hiệu lực.
    Sheet HuongDan trong file có cách vẽ sơ đồ.
-3. Trang Quản trị: bấm "Nạp file Excel". Nếu file có lỗi, hệ thống báo đúng dòng cần sửa.
+3. Trang Quản trị, mục "Danh sách CBNV" ở menu trái: bấm "Nạp file Excel". Nếu file có lỗi, hệ thống báo đúng dòng cần sửa.
    Đã có sơ đồ riêng thì tích "Giữ sơ đồ hiện tại, chỉ cập nhật danh sách" trước khi nạp.
    Chỉnh sơ đồ theo thực tế: bấm "Thiết kế sơ đồ".
    - Bố trí: thêm dãy ghế, bàn tròn, sân khấu, cửa; kéo chuột để đặt đúng vị trí;
