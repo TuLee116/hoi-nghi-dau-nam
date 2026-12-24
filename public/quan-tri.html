@@ -55,7 +55,7 @@ dialog{width:min(760px,94vw);max-height:92vh;overflow-y:auto;border:0;border-rad
 <label class="ck"><input type="checkbox" id="keep"> Giữ sơ đồ hiện tại, chỉ cập nhật danh sách</label>
 <div class="b"><a class="btn" href="/api/mau.xlsx">Tải file mẫu</a><button class="main" id="imp">Nạp file Excel</button><input type="file" id="file" accept=".xlsx" hidden></div></section>
 <section class="p" data-p="baocao"><h2>Báo cáo và sao lưu</h2><div class="b"><a class="btn" href="/api/qr.zip">Tải ảnh QR từng người</a><a class="btn" href="/api/baocao.xlsx">Xuất báo cáo Excel</a><button class="bad" id="reset" data-top>Xóa kết quả điểm danh</button><a class="btn" href="/api/saoluu.json" data-top>Tải bản sao lưu</a><button id="kp" data-top>Khôi phục từ bản sao lưu</button><input type="file" id="kpf" accept=".json" hidden></div></section>
-<form id="set" class="p" data-p="thongtin"><h2>Thông tin hội nghị</h2><label>Đơn vị<input name="company"></label><label>Tên hội nghị<input name="title"></label><label id="hostL">Địa chỉ máy chủ ghi trong mã QR<select name="host"></select></label><p class="mut" id="hint"></p><div><button class="main">Lưu thông tin</button></div>
+<form id="set" class="p" data-p="thongtin"><h2>Thông tin hội nghị</h2><label>Đơn vị<input name="company"></label><label>Tên hội nghị<input name="title"></label><label>Đuôi email công ty<input name="mail" maxlength="100" placeholder="congty.com.vn" autocomplete="off" autocapitalize="off" spellcheck="false"></label><p class="mut">Các ô email tự thêm đuôi này, người dùng chỉ gõ phần trước @.</p><label id="hostL">Địa chỉ máy chủ ghi trong mã QR<select name="host"></select></label><p class="mut" id="hint"></p><div><button class="main">Lưu thông tin</button></div>
 <h2>Logo</h2><p class="mut">Hiện ở đầu các trang và trên màn chiếu. Nên dùng ảnh PNG nền trong.</p><div class="b"><img id="lgp" alt="Logo hiện tại" hidden><button type="button" id="lga">Chọn logo</button><button type="button" class="bad" id="lgd" hidden>Bỏ logo</button><input type="file" id="lgf" accept="image/*" hidden></div></form></div>
 <div class="col"><section class="p" id="tu" data-p="diemdanh"><h2>CBNV tự điểm danh</h2><p class="mut">Mở "Mã QR ở sảnh" trên màn hình đặt ở lối vào. Mã đổi mỗi 10 giây; CBNV quét, nhập email, xác nhận rồi thấy ghế của mình.</p>
 <div class="b"><button class="main" id="cpq">Chép link màn hình QR</button></div></section>
@@ -71,7 +71,7 @@ dialog{width:min(760px,94vw);max-height:92vh;overflow-y:auto;border:0;border-rad
 <div id="vTk" class="stack" hidden><div class="hero sm"><div><h1>Tài khoản và phân việc</h1><p>Mỗi người một tài khoản riêng, chỉ thấy và làm được phần việc được giao.</p></div><button class="gold" id="add">Thêm tài khoản</button></div>
 <section class="p"><h2>Người làm việc</h2><p class="mut" id="tke"></p><div class="tb"><table class="tk"><thead><tr><th>Họ tên<th>Phần việc<th>Trạng thái<th></tr></thead><tbody id="tkb"></tbody></table></div></section>
 <section class="p"><h2>Nhật ký thao tác</h2><p class="mut">100 thao tác gần nhất. Lượt điểm danh nằm trong báo cáo Excel.</p><div class="tb"><table><thead><tr><th>Thời gian<th>Người làm<th>Việc đã làm</tr></thead><tbody id="acts"></tbody></table></div></section></div>
-<dialog id="dlg" aria-labelledby="dt"><form id="fm" autocomplete="off"><h2 id="dt"></h2><label>Họ tên<input name="name" maxlength="60" required></label><label>Email đăng nhập<input name="email" type="email" maxlength="120" required></label>
+<dialog id="dlg" aria-labelledby="dt"><form id="fm" autocomplete="off"><h2 id="dt"></h2><label>Họ tên<input name="name" maxlength="60" required></label><label>Email đăng nhập<input name="email" type="text" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="120" required></label>
 <label>Chọn nhanh theo vai trò<select id="pre"><option value="">Tự chọn</option><option value="danhsach sodo">HCNS: danh sách và sơ đồ</option><option value="baocao thongtin">HCNS: in thẻ, báo cáo, thông tin</option><option value="diemdanh quet">Điều hành ngày hội nghị</option><option value="quet">Lễ tân</option></select></label>
 <div class="jobs" id="jobs" role="group" aria-label="Phần việc được giao"></div><label>Lời nhắn việc cần làm (không bắt buộc)<input name="note" maxlength="300" placeholder="Ví dụ: Rà email khối văn phòng trước thứ Sáu"></label><p class="err" id="fe" role="alert"></p><div class="ends"><button type="button" id="fx">Đóng</button><button class="main">Lưu tài khoản</button></div></form>
 <div id="pwd" hidden><h2 id="pt"></h2><p>Gửi riêng cho người dùng. Mật khẩu tạm <b>chỉ hiện một lần</b>, lần đầu đăng nhập phải đặt mật khẩu mới.</p><div class="pwbox"><span id="pe"></span><strong id="pp"></strong></div><div class="ends"><button type="button" id="pc">Chép thông tin đăng nhập</button><button type="button" class="main" id="px">Xong</button></div></div></dialog>
@@ -99,7 +99,7 @@ async function load() {
   $('#os').textContent = s.open ? 'Điểm danh đang mở' : 'Điểm danh đang đóng'; $('#od').textContent = s.open ? 'CBNV quét mã ở sảnh và nhập email, hoặc lễ tân quét thẻ.' : 'Quét mã lúc này chưa được ghi nhận.'; $('#os').classList.toggle('on', s.open); $('#open').textContent = s.open ? 'Đóng điểm danh' : 'Mở điểm danh';
   const lost = !D.online && s.host && !D.ips.includes(s.host) && /^[\d.]+$/.test(s.host); $('#ipw').hidden = !lost;
   if (lost) $('#ipw').textContent = `Địa chỉ ${s.host} trong mã QR không còn là địa chỉ của máy này (hiện tại: ${D.ips.join(', ') || 'chưa có mạng'}). CBNV sẽ không mở được trang xem vị trí ngồi. Quét điểm danh vẫn dùng được.`;
-  if (first || !$('#set').contains(document.activeElement)) { const f = $('#set'); f.company.value = s.company; f.title.value = s.title; f.host.replaceChildren(new Option(`Tự động (${D.ips[0] || 'chưa có mạng'})`, '')); for (const h of new Set([...D.ips, s.host].filter(Boolean))) f.host.append(new Option(h, h)); f.host.value = s.host; }
+  if (first || !$('#set').contains(document.activeElement)) { const f = $('#set'); f.company.value = s.company; f.title.value = s.title; f.mail.value = s.mail || ''; f.mail.placeholder = D.mail || 'congty.com.vn'; f.host.replaceChildren(new Option(`Tự động (${D.ips[0] || 'chưa có mạng'})`, '')); for (const h of new Set([...D.ips, s.host].filter(Boolean))) f.host.append(new Option(h, h)); f.host.value = s.host; }
   if (first || !$('#gps').contains(document.activeElement)) { const f = $('#gps'), g = s.gps || {}; f.on.checked = !!g.on; f.at.value = Number.isFinite(g.lat) ? `${g.lat}, ${g.lng}` : ''; f.r.value = g.r || 300; }
   $('#gn').textContent = D.https ? 'Trong nhà GPS hay lệch, nên để 200 đến 300 m. Ai bị chặn thì qua bàn lễ tân.' : 'Chỉ dùng được khi trang có HTTPS, ví dụ trên Railway.';
   $('#lgp').hidden = $('#lgd').hidden = !D.logo; if (D.logo) $('#lgp').src = '/logo?v=' + D.logo; $('#lga').textContent = D.logo ? 'Đổi logo' : 'Chọn logo';
@@ -115,7 +115,7 @@ $('#here').onclick = () => { if (!navigator.geolocation) return msg('Trình duy�
 $('#cpq').onclick = async () => { const u = D.link.replace('/quet#', '/ma-qr#'); try { await navigator.clipboard.writeText(u); msg('Đã chép link. Mở link này trên máy nối màn hình ở sảnh. Link có quyền lễ tân, không gửi cho CBNV.'); } catch { prompt('Chép link này:', u); } };
 $('#q').oninput = $('#flt').onchange = table;
 $('#open').onclick = () => api('/api/settings', { open: !D.settings.open });
-$('#set').onsubmit = async e => { e.preventDefault(); const f = e.target, r = await api('/api/settings', { company: f.company.value, title: f.title.value, host: f.host.value }); msg(r.error || 'Đã lưu thông tin.', r.error); };
+$('#set').onsubmit = async e => { e.preventDefault(); const f = e.target, r = await api('/api/settings', { company: f.company.value, title: f.title.value, mail: f.mail.value, host: f.host.value }); msg(r.error || 'Đã lưu thông tin.', r.error); };
 $('#imp').onclick = () => $('#file').click();
 $('#file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -184,6 +184,7 @@ function edit(u) {
   cur = u; const f = $('#fm'); f.hidden = false; $('#pwd').hidden = true; f.reset(); $('#fe').textContent = ''; $('#dt').textContent = u ? 'Sửa tài khoản' : 'Thêm tài khoản';
   $('#jobs').replaceChildren(...Object.entries(T.jobs).map(([k, t]) => { const l = el('label'), i = el('input'); i.type = 'checkbox'; i.value = k; i.checked = !!u && u.jobs.includes(k); i.onchange = () => { $('#pre').value = ''; }; l.append(i, el('span', '', t), el('small', '', HELP[k])); return l; }));
   if (u) { f.name.value = u.name; f.email.value = u.email; f.note.value = u.note || ''; }
+  mailBox(f.email, D.mail);
   $('#dlg').showModal();
 }
 function showPw(r) {
@@ -194,7 +195,7 @@ function showPw(r) {
 $('#add').onclick = () => edit(null); $('#fx').onclick = $('#px').onclick = () => $('#dlg').close(); $('#dlg').onclose = () => { $('#pp').textContent = ''; };
 $('#pre').onchange = e => { if (e.target.value) document.querySelectorAll('#jobs input').forEach(i => { i.checked = e.target.value.split(' ').includes(i.value); }); };
 $('#fm').onsubmit = async e => {
-  e.preventDefault(); const f = e.target, r = await api('/api/tai-khoan', { action: 'luu', old: cur ? cur.email : '', name: f.name.value, email: f.email.value, note: f.note.value, jobs: [...document.querySelectorAll('#jobs input:checked')].map(i => i.value) });
+  e.preventDefault(); const f = e.target, r = await api('/api/tai-khoan', { action: 'luu', old: cur ? cur.email : '', name: f.name.value, email: fullMail(f.email.value, D.mail), note: f.note.value, jobs: [...document.querySelectorAll('#jobs input:checked')].map(i => i.value) });
   if (r.error) { $('#fe').textContent = r.error; return; }
   if (r.password) showPw(r); else $('#dlg').close();
   accounts();

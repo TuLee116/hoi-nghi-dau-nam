@@ -29,28 +29,37 @@ function gate(title) {
   return { f, m, close() { f.remove(); document.body.classList.remove('gate'); rest.forEach(x => { x.hidden = !!x.dataset.h; }); },
     field(txt, type, ac) { const l = el('label', '', txt), i = el('input'); i.type = type; i.autocomplete = ac; i.name = ac; l.append(i); f.append(l); return i; } };
 }
+// Ô email chỉ cần gõ phần trước @; đuôi công ty hiện sẵn bên phải và tự ẩn khi gõ hoặc dán email đầy đủ.
+const fullMail = (v, tail) => { v = v.trim(); return v && !v.includes('@') && tail ? `${v}@${tail}` : v; };
+function mailBox(i, tail) {
+  let w = i.closest('.mailbox'), s; if (!tail) return;
+  if (!w) { w = el('span', 'mailbox'); i.replaceWith(w); s = el('span', 'tail'); w.append(i, s); i.addEventListener('input', () => { s.hidden = i.value.includes('@'); }); } else s = w.lastChild;
+  s.textContent = '@' + tail; s.hidden = i.value.includes('@');
+}
 const logout = async () => { await api('/api/dang-xuat', {}); location.reload(); };
 
-function loginForm(admin) {
+function loginForm(admin, tail) {
   return new Promise(done => {
     const g = gate(admin ? 'Đăng nhập quản trị' : 'Đăng nhập điểm danh'), { f, m } = g, seg = el('div', 'seg2'), b = el('button', 'main', 'Vào hệ thống');
     const tA = el('button', '', 'Tài khoản'), tB = el('button', '', admin ? 'Mã quản trị' : 'Mã lễ tân'); tA.type = tB.type = 'button'; seg.append(tA, tB); f.append(seg);
-    const mail = g.field('Email', 'email', 'username'), pw = g.field('Mật khẩu', 'password', 'current-password');
+    const mail = g.field('Email', 'text', 'username'), pw = g.field('Mật khẩu', 'password', 'current-password');
     const n = admin ? null : g.field('Họ tên người quét (không bắt buộc)', 'text', 'name'), c = g.field(admin ? 'Mã quản trị' : 'Mã đăng nhập', 'password', 'off');
+    const mailL = mail.parentElement; mail.inputMode = 'email'; mail.autocapitalize = 'off'; mail.spellcheck = false;
     if (n) n.value = localStorage.getItem('ten') || '';
     f.append(m, b);
     const pre = new URLSearchParams(location.hash.slice(1)).get('tk'); let own;
     const mode = v => {
       own = v; tA.setAttribute('aria-pressed', v); tB.setAttribute('aria-pressed', !v); m.textContent = '';
-      for (const x of [mail, pw]) { x.parentElement.hidden = !v; x.required = v; }
+      mailL.hidden = pw.parentElement.hidden = !v; mail.required = pw.required = v;
       for (const x of [n, c]) if (x) x.parentElement.hidden = v;
       c.required = !v; (v ? (mail.value ? pw : mail) : c).focus();
     };
     mail.value = pre || localStorage.getItem('tk') || '';
+    mailBox(mail, tail);
     tA.onclick = () => mode(true); tB.onclick = () => mode(false); mode(!!mail.value || localStorage.getItem('cach') !== 'ma');
     f.onsubmit = async e => {
       e.preventDefault(); b.disabled = true;
-      const r = await api('/api/login', own ? { email: mail.value, password: pw.value } : { code: c.value, name: n ? n.value : '' }); b.disabled = false;
+      const r = await api('/api/login', own ? { email: fullMail(mail.value, tail), password: pw.value } : { code: c.value, name: n ? n.value : '' }); b.disabled = false;
       if (r.error) { m.textContent = r.error; (own ? pw : c).select(); return; }
       if (admin && r.role === 'staff') { m.textContent = 'Đây là mã của lễ tân, không mở được trang quản trị.'; return; }
       if (n && !own) localStorage.setItem('ten', n.value.trim());
@@ -85,7 +94,7 @@ function denied(text) {
 async function needLogin(url) {
   for (;;) {
     const r = await api(url);
-    if (r.login) await loginForm(url === '/api/admin');
+    if (r.login) await loginForm(url === '/api/admin', r.mail);
     else if (r.newPw) await passwordForm(true);
     else if (r.denied) await denied(r.error);
     else return r;

@@ -10,7 +10,7 @@ input{min-height:56px;font-size:18px}button{min-height:56px;font-size:18px;width
 </style></head><body>
 <header class="hd"><div class="in"><img class="logo" src="/logo" alt="" onerror="this.remove()"><div class="tt"><p class="mut" id="company"></p><h1 id="title">Điểm danh hội nghị</h1></div></div></header><main>
 <section id="info"><h2 id="ih">Đang tải…</h2><p id="ip"></p><button id="again" hidden>Thử lại</button></section>
-<form id="ask" hidden><section><h2>Điểm danh</h2><label>Email của bạn trong danh sách mời<input id="email" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required></label>
+<form id="ask" hidden><section><h2>Điểm danh</h2><label>Email của bạn trong danh sách mời<input id="email" type="text" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
 <p class="mut" id="gp" hidden>Khi bấm Tiếp tục, điện thoại sẽ hỏi quyền vị trí. Chọn Cho phép. Vị trí chỉ dùng để kiểm tra bạn đang ở hội nghị, không được lưu lại.</p>
 <button class="main" id="go">Tiếp tục</button></section></form>
 <section id="who" hidden><h2>Có phải bạn không?</h2><div class="card"><b id="wn"></b><span class="mut" id="wd"></span></div><button class="main" id="yes">Đúng là tôi, điểm danh</button><button id="no">Không phải, nhập lại</button></section>
@@ -18,7 +18,7 @@ input{min-height:56px;font-size:18px}button{min-height:56px;font-size:18px;width
 <section id="done" hidden><div class="card on" role="status"><p id="dt"></p><b id="dn"></b><span id="dd"></span><p style="margin-top:10px">Ghế của bạn</p><strong id="ds" class="goldtx"></strong></div><div id="mapbox"><p class="mut">Ô viền xanh là chỗ của bạn. Vuốt ngang để xem cả hội trường.</p><div id="wrap"><div id="map"></div></div></div></section></main>
 <script src="/common.js"></script><script>
 if (location.pathname !== '/d') history.replaceState(null, '', '/d');
-let gps = false, pos = null, email = '';
+let tail = '', gps = false, pos = null, email = '';
 const only = id => { for (const s of ['info', 'ask', 'who', 'done']) $('#' + s).hidden = s !== id; };
 const info = (h, p, again) => { only('info'); $('#ih').textContent = h; $('#ip').textContent = p; $('#again').hidden = !again; };
 function show(r) {
@@ -26,7 +26,7 @@ function show(r) {
   if (r.title) { $('#company').textContent = r.company; $('#title').textContent = r.title; }
   if (r.state === 'expired') return info('Mã đã hết hạn', 'Quét lại mã đang hiện trên màn hình ở sảnh bằng ứng dụng Camera. Quét kịp là có 5 phút để điền.');
   if (r.state === 'closed') return info('Chưa mở điểm danh', 'Vui lòng chờ Ban tổ chức, rồi quét lại mã trên màn hình.');
-  if (r.state === 'ready') { gps = r.gps; $('#gp').hidden = !gps; only('ask'); return; }
+  if (r.state === 'ready') { gps = r.gps; tail = r.mail || ''; mailBox($('#email'), tail); $('#gp').hidden = !gps; only('ask'); return; }
   if (r.state === 'done') {
     const p = r.person; only('done');
     $('#dt').textContent = `Đã điểm danh lúc ${hhmm(p.at)}`; $('#dn').textContent = p.name; $('#dd').textContent = [p.dept, p.role].filter(Boolean).join(', ');
@@ -48,7 +48,7 @@ const where = () => new Promise((ok, no) => {
     { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 });
 $('#ask').onsubmit = async e => {
-  e.preventDefault(); const b = $('#go'); b.disabled = true; $('#err').textContent = ''; email = $('#email').value.trim();
+  e.preventDefault(); const b = $('#go'); b.disabled = true; $('#err').textContent = ''; email = fullMail($('#email').value, tail);
   try {
     if (gps) { b.textContent = 'Đang lấy vị trí…'; pos = await where(); }
     b.textContent = 'Đang tìm…';

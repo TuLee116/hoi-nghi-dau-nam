@@ -69,7 +69,7 @@ setInterval(() => tries.clear(), 10 * 60000).unref();
 function byEmail(raw) {
   const e = String(raw || '').trim().toLowerCase().slice(0, 200), L = store.db.people;
   if (!e) return null;
-  const hit = L.find(x => x.email === e);
+  const whole = store.fullMail(e), hit = L.find(x => x.email === e || x.email === whole);
   if (hit || e.includes('@')) return hit || null;
   const part = L.filter(x => x.email.split('@')[0] === e);
   return part.length === 1 ? part[0] : null;
@@ -93,7 +93,7 @@ async function selfApi(req, res, p, post) {
   const mine = () => dev && db.people.find(x => x.at && x.dev === dev);
   const done = x => ({ state: 'done', company: s.company, title: s.title, person: card(x), layout: plan() });
   if (mine()) return json(res, 200, done(mine()));
-  if (p === '/api/d' && !post) return json(res, 200, { state: !s.open ? 'closed' : left ? 'ready' : 'expired', left, gps: gpsOn(), company: s.company, title: s.title });
+  if (p === '/api/d' && !post) return json(res, 200, { state: !s.open ? 'closed' : left ? 'ready' : 'expired', left, gps: gpsOn(), mail: store.mailTail(), company: s.company, title: s.title });
   if (!post) return json(res, 404, { error: 'Không tìm thấy.' });
   if (!s.open) return json(res, 409, { state: 'closed' });
   if (!left) return json(res, 410, { state: 'expired' });
@@ -178,7 +178,7 @@ async function api(req, res, url) {
   if (p === '/api/login' && post) {
     const b = await jbody(req);
     if (b.email) {
-      const key = String(b.email).trim().toLowerCase().slice(0, 120);
+      const key = store.fullMail(String(b.email).slice(0, 120));
       if ((wrong.get(key) || 0) >= 8) return json(res, 429, { error: 'Sai mật khẩu quá nhiều lần. Vui lòng chờ 10 phút hoặc xin cấp lại mật khẩu.' });
       wrong.set(key, (wrong.get(key) || 0) + 1);
       const u = acc.find(key);
@@ -198,7 +198,7 @@ async function api(req, res, url) {
   if (p === '/api/dang-xuat' && post) { res.setHeader('Set-Cookie', 'sid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { ok: true }); }
 
   // ----- từ đây phải đăng nhập -----
-  if (!me) return json(res, 401, { error: 'Cần đăng nhập.', login: true });
+  if (!me) return json(res, 401, { error: 'Cần đăng nhập.', login: true, mail: store.mailTail() });
   if (p === '/api/mat-khau' && post) {
     const u = me.email && acc.find(me.email), b = await jbody(req), moi = String(b.moi || '');
     if (!u) return json(res, 400, { error: 'Chỉ tài khoản riêng mới đổi mật khẩu tại đây.' });
@@ -261,7 +261,7 @@ async function api(req, res, url) {
     '/api/qr.zip': 'baocao', '/api/qr.svg': 'baocao', '/api/baocao.xlsx': 'baocao', '/api/logo': 'thongtin', '/api/admin': 'any', '/api/person': 'any', '/api/settings': 'any' };
   if (!top && NEED[p] !== 'any' && !(NEED[p] && can(me, NEED[p]))) return deny();
 
-  if (p === '/api/admin') return json(res, 200, { me: { ...me, top }, rev: db.rev, layout: db.layout, host: host(), ips: ips(), port: PORT, base: base(), link: can(me, 'diemdanh') ? staffLink('') : '', https: HTTPS, online: HOSTED, logo: logoTag(),
+  if (p === '/api/admin') return json(res, 200, { me: { ...me, top }, rev: db.rev, layout: db.layout, host: host(), ips: ips(), port: PORT, base: base(), link: can(me, 'diemdanh') ? staffLink('') : '', https: HTTPS, mail: store.mailTail(), online: HOSTED, logo: logoTag(),
     volatile: HOSTED && !store.usesPg && !process.env.RAILWAY_VOLUME_MOUNT_PATH && !process.env.DATA_DIR,
     settings: { ...db.settings, secret: undefined, logo: undefined, users: undefined, acts: undefined, staffCode: top ? db.settings.staffCode : undefined, adminCode: HOSTED || !top ? undefined : adminCode() },
     seats: db.layout.items.filter(i => i.seat).length, people: db.people.map((x, id) => (top ? { id, ...x } : full(x))) });
@@ -321,7 +321,7 @@ async function api(req, res, url) {
   }
   if (p === '/api/import') {
     if (!url.searchParams.get('keep') && !can(me, 'sodo')) return json(res, 403, { error: 'Bạn chưa được giao việc thiết kế sơ đồ, nên hãy tích "Giữ sơ đồ hiện tại, chỉ cập nhật danh sách".' });
-    const data = await xl.readWorkbook(await body(req), url.searchParams.get('keep') ? db.layout : null);
+    const data = await xl.readWorkbook(await body(req), url.searchParams.get('keep') ? db.layout : null, db.settings.mail);
     if (data.errors.length) return json(res, 400, { errors: data.errors });
     const r = store.importData(data);
     db.settings.sample = false; acc.note(me, `Nạp danh sách ${r.people} người${url.searchParams.get('keep') ? '' : ` và sơ đồ ${r.seats} ghế`}`); store.save(); refresh();
@@ -376,9 +376,14 @@ async function api(req, res, url) {
     return json(res, 200, { ...r, person: card(who) });
   }
   if (p === '/api/settings') {
-    const s = db.settings, info = 'company' in b || 'title' in b, run = 'open' in b || 'gps' in b;
+    const s = db.settings, info = 'company' in b || 'title' in b || 'mail' in b, run = 'open' in b || 'gps' in b;
     if (info && !can(me, 'thongtin') || run && !can(me, 'diemdanh')) return deny();
     for (const k of ['company', 'title']) if (typeof b[k] === 'string' && b[k].trim()) s[k] = b[k].trim().slice(0, 120);
+    if (typeof b.mail === 'string') {
+      const d = b.mail.trim().toLowerCase().replace(/^.*@/, '');
+      if (d && !/^[a-z\d-]+(\.[a-z\d-]+)+$/.test(d)) return json(res, 400, { error: 'Đuôi email chưa đúng dạng, ví dụ: congty.com.vn' });
+      s.mail = d;
+    }
     if (top && typeof b.host === 'string' && /^[\w.-]*$/.test(b.host)) s.host = b.host;
     if (typeof b.open === 'boolean') { s.open = b.open; acc.note(me, b.open ? 'Mở điểm danh' : 'Đóng điểm danh'); }
     if (info) acc.note(me, 'Sửa thông tin hội nghị');

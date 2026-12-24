@@ -50,6 +50,7 @@ CHUẨN BỊ (trước hội nghị)
    - Xếp người: kéo tên CBNV vào ghế, kéo từ ghế này sang ghế khác để đổi chỗ.
    - Bấm "Lưu sơ đồ" thì màn chiếu và điện thoại mới đổi theo. Nên chốt chỗ ngồi trước khi in thẻ.
    Logo và tên đơn vị: nhập ở mục "Thông tin hội nghị" trong trang Quản trị.
+   Cũng ở đó, nhập "Đuôi email công ty" thì CBNV và HCNS chỉ cần gõ phần trước @. Trong file Excel cũng vậy.
 4. Chốt địa chỉ máy chủ TRƯỚC KHI IN: tại hội trường, đặt IP tĩnh cho máy chủ trên bộ phát wifi
    sẽ dùng, chọn đúng địa chỉ đó trong "Địa chỉ máy chủ ghi trong mã QR", bấm "Lưu thông tin".
 5. (Chỉ khi dùng thẻ QR) Bấm "In thẻ QR" (8 thẻ mỗi trang A4) hoặc "Tải ảnh QR từng người" (file nén) để gửi qua Zalo.
