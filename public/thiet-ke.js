@@ -270,7 +270,7 @@ async function save() {
 }
 $('#save').onclick = save;
 window.addEventListener('beforeunload', e => { if (snap() !== saved) e.preventDefault(); });
-needAdmin().then(r => {
+needAdmin('sodo').then(r => {
   if (!r.people) return msg(r.error);
   people = r.people; rev = r.rev;
   S.items = r.layout.items.map(i => ({ ...i, x: i.x + PAD, y: i.y + PAD }));

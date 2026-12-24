@@ -9,7 +9,7 @@
 </style></head><body>
 <div class="bar"><button class="main" onclick="print()">In thẻ</button><label for="d">Phòng ban</label><select id="d"><option value="">Tất cả</option></select><span class="mut" id="u"></span></div><div id="p"></div>
 <script src="/common.js"></script><script>
-needAdmin().then(r => {
+needAdmin('baocao').then(r => {
   $('#u').textContent = `Mã QR đang dùng địa chỉ ${r.base}`;
   for (const d of new Set(r.people.map(p => p.dept).filter(Boolean))) $('#d').append(new Option(d, d));
   const draw = () => {

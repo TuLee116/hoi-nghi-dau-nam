@@ -28,36 +28,56 @@ h2{font-size:18px;line-height:1.3}.p>h2,.lh{display:flex;align-items:center;gap:
 .ck{display:flex;gap:10px;align-items:center}.ck input{width:20px;min-height:20px;margin:0}
 .lnk{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.lnk .b{flex:1 1 200px}.lnk img{width:150px;height:150px;border:2px solid var(--champ);border-radius:12px;padding:4px;flex:none}
 .y{color:var(--ok);font-weight:700}#lgp{height:60px;max-width:230px;object-fit:contain;align-self:center}
+.me{margin-top:auto;padding:16px 10px 0;display:grid;gap:8px}.me b{line-height:1.3;overflow-wrap:anywhere}.me span{font-size:13px;color:#b9cde0;overflow-wrap:anywhere}.me div{display:flex;gap:6px;flex-wrap:wrap}.me button{flex:1;min-height:36px;padding:5px 10px;font-size:13.5px;background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.25);color:#fff}.me button:hover{background:rgba(255,255,255,.18)}
+.hero.sm{padding:22px 32px 26px}.hero.sm h1{font-size:clamp(22px,2.2vw,30px)}.hero.sm p{color:#e3edf5;margin-top:4px;max-width:62ch}.stack{display:grid;gap:18px}
+.jb{display:flex;flex-wrap:wrap;gap:5px;white-space:normal;max-width:420px}.jb i{font-style:normal;font-size:13px;font-weight:600;padding:3px 9px;border-radius:7px;background:#e6f3f4;color:#0b5f63}.jb i.top{background:var(--champ2);color:var(--champink)}
+.tk{min-width:780px}.tk td{white-space:normal;vertical-align:top;padding-block:12px}.tk td small{display:block;font-weight:500;font-size:13.5px;color:var(--mut);overflow-wrap:anywhere}.tk .b{min-width:210px}.lock{color:var(--bad);font-weight:700}.wait{color:var(--champink);font-weight:700}
+dialog{width:min(760px,94vw);max-height:92vh;overflow-y:auto;border:0;border-radius:18px;padding:26px 28px;color:var(--ink);box-shadow:0 40px 90px -30px rgba(4,14,34,.8)}dialog::backdrop{background:rgba(4,14,34,.6)}dialog form,dialog>div{display:grid;gap:14px}dialog label{font-weight:600;font-size:15px}dialog label input:not([type=checkbox]),dialog label select{margin-top:5px;font-weight:500}
+.jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:2px;border:1px solid var(--line);border-radius:12px;padding:6px}.jobs label{display:grid;align-content:start;grid-template-columns:20px 1fr;gap:2px 12px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer}.jobs label:hover{background:#f3f8f9}.jobs input{width:20px;min-height:20px;margin:0}.jobs small{grid-column:2;font-weight:500;color:var(--mut);font-size:13.5px}
+.ends{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.err{color:var(--bad);font-weight:600}.err:empty{display:none}.pwbox{background:var(--champ2);border:1px solid var(--champ);border-radius:12px;padding:14px 16px;display:grid;gap:4px;overflow-wrap:anywhere}.pwbox strong{font-size:24px;letter-spacing:.06em;font-weight:800}
+.col:not(:has(>:not([hidden]))){display:none}.g:not(:has(.col:nth-child(2)>:not([hidden]))),.g:not(:has(.col:nth-child(1)>:not([hidden]))){grid-template-columns:minmax(0,1fr)}
 @media(max-width:1080px){.g{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:860px){body{display:block}#side{position:static;height:auto;padding:0 12px 10px}#side:before{margin:0 -12px}.brand{grid-template-columns:auto 1fr;align-items:center;border:0;padding:12px 2px 8px;margin:0}.brand .logo{max-width:130px;max-height:46px}#side nav{display:flex;gap:4px;overflow-x:auto}#side h3,#side .loc{display:none}#side a{flex:none}
+@media(max-width:860px){body{display:block}#side{position:static;height:auto;padding:0 12px 10px}#side:before{margin:0 -12px}.brand{grid-template-columns:auto 1fr;align-items:center;border:0;padding:12px 2px 8px;margin:0}.brand .logo{max-width:130px;max-height:46px}#side nav{display:flex;gap:4px;overflow-x:auto}#side h3,#side .loc{display:none}#side a{flex:none}.me{padding:8px 2px 0;margin:0;grid-template-columns:1fr auto;align-items:center}.me span{display:none}
 .w{padding:14px 12px 32px}.hero{grid-template-columns:minmax(0,1fr);padding:20px 18px 24px}.hero .act{justify-items:start;text-align:left}.prog{grid-template-columns:minmax(0,1fr)}#n2{grid-column:1}.p{padding:18px 16px}}
 @media(prefers-reduced-motion:reduce){.pg i{transition:none}}
 </style></head><body>
 <aside id="side"><div class="brand"><img class="logo" src="/logo" alt="" onerror="this.remove()"><b>Điểm danh hội nghị<small>Hệ thống nội bộ</small></b></div>
-<nav aria-label="Chức năng"><a href="/" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></svg>Tổng quan</a><a href="/thiet-ke"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M4 12h4v3H4zM10 12h4v3h-4zM16 12h4v3h-4zM4 18h4v3H4zM10 18h4v3h-4zM16 18h4v3h-4z"/></svg>Thiết kế sơ đồ</a><h3>Ngày hội nghị</h3><a href="/ma-qr" target="_blank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v7h-7v-1M18 18h.01"/></svg>Mã QR ở sảnh</a><a href="/man-hinh" target="_blank"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Màn chiếu sơ đồ</a><a href="/quet" target="_blank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 012-2h3M16 3h3a2 2 0 012 2v3M21 16v3a2 2 0 01-2 2h-3M8 21H5a2 2 0 01-2-2v-3M3 12h18"/></svg>Quét điểm danh</a><a href="/the" target="_blank"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h4v5H7zM14 10h4M14 14h3"/></svg>In thẻ QR</a><h3>Thiết lập</h3><a href="#nap" class="loc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6"/></svg>Danh sách và sơ đồ</a><a href="#tu" class="loc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>CBNV tự điểm danh</a><a href="#set" class="loc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Thông tin và logo</a><a href="#ds" class="loc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 8M22 21c0-3-1.500-5-4-5.700"/></svg>Danh sách CBNV</a></nav></aside>
+<nav aria-label="Chức năng"><a href="/" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></svg>Tổng quan</a><a href="/thiet-ke" data-p="sodo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M4 12h4v3H4zM10 12h4v3h-4zM16 12h4v3h-4zM4 18h4v3H4zM10 18h4v3h-4zM16 18h4v3h-4z"/></svg>Thiết kế sơ đồ</a><h3>Ngày hội nghị</h3><a href="/ma-qr" target="_blank" data-p="diemdanh quet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v7h-7v-1M18 18h.01"/></svg>Mã QR ở sảnh</a><a href="/man-hinh" target="_blank"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Màn chiếu sơ đồ</a><a href="/quet" target="_blank" data-p="diemdanh quet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 012-2h3M16 3h3a2 2 0 012 2v3M21 16v3a2 2 0 01-2 2h-3M8 21H5a2 2 0 01-2-2v-3M3 12h18"/></svg>Quét điểm danh</a><a href="/the" target="_blank" data-p="baocao"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h4v5H7zM14 10h4M14 14h3"/></svg>In thẻ QR</a><h3>Thiết lập</h3><a href="#nap" class="loc" data-p="danhsach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6"/></svg>Danh sách và sơ đồ</a><a href="#tu" class="loc" data-p="diemdanh"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>CBNV tự điểm danh</a><a href="#set" class="loc" data-p="thongtin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Thông tin và logo</a><a href="#ds" class="loc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 8M22 21c0-3-1.500-5-4-5.700"/></svg>Danh sách CBNV</a><h3 data-top>Phân việc</h3><a href="#tai-khoan" id="ntk" data-top><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6 1.500 0 2.800.3 4 .8M16 18l2 2 4-4"/></svg>Tài khoản</a></nav>
+<div class="me" id="me" hidden><b id="men"></b><span id="mee"></span><div><button id="mpw">Đổi mật khẩu</button><button id="mlo">Đăng xuất</button></div></div></aside>
 <div class="w">
-<div class="hero"><div><p id="company"></p><h1 id="title"></h1></div><div class="act"><b id="os"></b><button class="gold" id="open"></button><p id="od"></p></div>
+<div id="msg" role="status"></div>
+<div id="vMain"><p class="note" id="myjob" hidden></p>
+<div class="hero"><div><p id="company"></p><h1 id="title"></h1></div><div class="act"><b id="os"></b><button class="gold" id="open" data-p="diemdanh"></button><p id="od"></p></div>
 <div class="prog"><p class="big goldtx" id="n"></p><div class="pg"><i id="pgi"></i></div><p id="n2"></p></div></div>
 <p class="note" id="sample" hidden>Đang dùng dữ liệu mẫu. Tải file mẫu, thay bằng danh sách và sơ đồ thật rồi nạp lại.</p>
-<p class="note bad" id="ipw" hidden></p><p class="note bad" id="vol" hidden>Chưa nối Postgres trên Railway: dữ liệu sẽ mất khi cập nhật hoặc khởi động lại. Thêm biến DATABASE_URL trước khi nạp danh sách thật.</p><div id="msg" role="status"></div>
-<div class="g"><div class="col"><section class="p" id="nap"><h2>Danh sách và sơ đồ</h2><p class="mut">Một file Excel gồm sheet DanhSach và sheet SoDo.</p>
+<p class="note bad" id="ipw" hidden></p><p class="note bad" id="vol" hidden>Chưa nối Postgres trên Railway: dữ liệu sẽ mất khi cập nhật hoặc khởi động lại. Thêm biến DATABASE_URL trước khi nạp danh sách thật.</p>
+<div class="g"><div class="col"><section class="p" id="nap" data-p="danhsach"><h2>Danh sách và sơ đồ</h2><p class="mut">Một file Excel gồm sheet DanhSach và sheet SoDo.</p>
 <label class="ck"><input type="checkbox" id="keep"> Giữ sơ đồ hiện tại, chỉ cập nhật danh sách</label>
 <div class="b"><a class="btn" href="/api/mau.xlsx">Tải file mẫu</a><button class="main" id="imp">Nạp file Excel</button><input type="file" id="file" accept=".xlsx" hidden></div></section>
-<section class="p"><h2>Báo cáo và sao lưu</h2><div class="b"><a class="btn" href="/api/qr.zip">Tải ảnh QR từng người</a><a class="btn" href="/api/baocao.xlsx">Xuất báo cáo Excel</a><button class="bad" id="reset">Xóa kết quả điểm danh</button><a class="btn" href="/api/saoluu.json">Tải bản sao lưu</a><button id="kp">Khôi phục từ bản sao lưu</button><input type="file" id="kpf" accept=".json" hidden></div></section>
-<form id="set" class="p"><h2>Thông tin hội nghị</h2><label>Đơn vị<input name="company"></label><label>Tên hội nghị<input name="title"></label><label id="hostL">Địa chỉ máy chủ ghi trong mã QR<select name="host"></select></label><p class="mut" id="hint"></p><div><button class="main">Lưu thông tin</button></div>
+<section class="p" data-p="baocao"><h2>Báo cáo và sao lưu</h2><div class="b"><a class="btn" href="/api/qr.zip">Tải ảnh QR từng người</a><a class="btn" href="/api/baocao.xlsx">Xuất báo cáo Excel</a><button class="bad" id="reset" data-top>Xóa kết quả điểm danh</button><a class="btn" href="/api/saoluu.json" data-top>Tải bản sao lưu</a><button id="kp" data-top>Khôi phục từ bản sao lưu</button><input type="file" id="kpf" accept=".json" hidden></div></section>
+<form id="set" class="p" data-p="thongtin"><h2>Thông tin hội nghị</h2><label>Đơn vị<input name="company"></label><label>Tên hội nghị<input name="title"></label><label id="hostL">Địa chỉ máy chủ ghi trong mã QR<select name="host"></select></label><p class="mut" id="hint"></p><div><button class="main">Lưu thông tin</button></div>
 <h2>Logo</h2><p class="mut">Hiện ở đầu các trang và trên màn chiếu. Nên dùng ảnh PNG nền trong.</p><div class="b"><img id="lgp" alt="Logo hiện tại" hidden><button type="button" id="lga">Chọn logo</button><button type="button" class="bad" id="lgd" hidden>Bỏ logo</button><input type="file" id="lgf" accept="image/*" hidden></div></form></div>
-<div class="col"><section class="p" id="tu"><h2>CBNV tự điểm danh</h2><p class="mut">Mở "Mã QR ở sảnh" trên màn hình đặt ở lối vào. Mã đổi mỗi 10 giây; CBNV quét, nhập email, xác nhận rồi thấy ghế của mình.</p>
+<div class="col"><section class="p" id="tu" data-p="diemdanh"><h2>CBNV tự điểm danh</h2><p class="mut">Mở "Mã QR ở sảnh" trên màn hình đặt ở lối vào. Mã đổi mỗi 10 giây; CBNV quét, nhập email, xác nhận rồi thấy ghế của mình.</p>
 <div class="b"><button class="main" id="cpq">Chép link màn hình QR</button></div></section>
-<section class="p"><h2>Người được phân công quét</h2><p class="mut">Lễ tân dùng điện thoại quét mã dưới đây một lần là vào thẳng trang quét. Chỉ đưa cho người được phân công.</p>
+<section class="p" data-p="diemdanh"><h2>Người được phân công quét</h2><p class="mut">Lễ tân dùng điện thoại quét mã dưới đây một lần là vào thẳng trang quét. Chỉ đưa cho người được phân công.</p>
 <label>Tên người quét (không bắt buộc)<input id="ten" maxlength="60" autocomplete="off"></label>
-<div class="lnk"><img id="lqr" alt="Mã mở trang quét cho lễ tân"><div class="b"><button id="cp">Chép link cho lễ tân</button><button id="nsc">Hủy link cũ, tạo link mới</button></div></div></section>
-<form id="gps" class="p"><h2>Khoanh vùng GPS</h2><label class="ck"><input type="checkbox" name="on"> Chỉ nhận người đang ở khu vực hội nghị</label>
+<div class="lnk"><img id="lqr" alt="Mã mở trang quét cho lễ tân"><div class="b"><button id="cp">Chép link cho lễ tân</button><button id="nsc" data-top>Hủy link cũ, tạo link mới</button></div></div></section>
+<form id="gps" class="p" data-p="diemdanh"><h2>Khoanh vùng GPS</h2><label class="ck"><input type="checkbox" name="on"> Chỉ nhận người đang ở khu vực hội nghị</label>
 <label>Tọa độ hội trường<input name="at" placeholder="10.776889, 106.700806" autocomplete="off"></label><p class="mut">Trên Google Maps, bấm chuột phải vào hội trường rồi bấm dòng tọa độ để chép.</p>
 <label>Bán kính (m)<input name="r" type="number" min="50" max="5000" step="10"></label><p class="mut" id="gn"></p><div class="b"><button class="main">Lưu vùng GPS</button><button type="button" id="here">Lấy vị trí máy này</button></div></form></div></div>
 <section class="p" id="ds"><h2>Danh sách CBNV</h2><div><div class="lt"><input id="q" type="search" placeholder="Tìm tên, email, phòng ban, ghế" aria-label="Tìm trong danh sách"><select id="flt" aria-label="Lọc trạng thái"><option value="">Tất cả</option><option value="1">Có mặt</option><option value="0">Chưa đến</option></select></div>
 <div class="tb"><table><thead><tr><th>Email<th>Họ tên<th>Phòng ban<th>Ghế<th>Trạng thái<th></tr></thead><tbody id="tb"></tbody></table></div></div></section>
+</div>
+<div id="vTk" class="stack" hidden><div class="hero sm"><div><h1>Tài khoản và phân việc</h1><p>Mỗi người một tài khoản riêng, chỉ thấy và làm được phần việc được giao.</p></div><button class="gold" id="add">Thêm tài khoản</button></div>
+<section class="p"><h2>Người làm việc</h2><p class="mut" id="tke"></p><div class="tb"><table class="tk"><thead><tr><th>Họ tên<th>Phần việc<th>Trạng thái<th></tr></thead><tbody id="tkb"></tbody></table></div></section>
+<section class="p"><h2>Nhật ký thao tác</h2><p class="mut">100 thao tác gần nhất. Lượt điểm danh nằm trong báo cáo Excel.</p><div class="tb"><table><thead><tr><th>Thời gian<th>Người làm<th>Việc đã làm</tr></thead><tbody id="acts"></tbody></table></div></section></div>
+<dialog id="dlg" aria-labelledby="dt"><form id="fm" autocomplete="off"><h2 id="dt"></h2><label>Họ tên<input name="name" maxlength="60" required></label><label>Email đăng nhập<input name="email" type="email" maxlength="120" required></label>
+<label>Chọn nhanh theo vai trò<select id="pre"><option value="">Tự chọn</option><option value="danhsach sodo">HCNS: danh sách và sơ đồ</option><option value="baocao thongtin">HCNS: in thẻ, báo cáo, thông tin</option><option value="diemdanh quet">Điều hành ngày hội nghị</option><option value="quet">Lễ tân</option></select></label>
+<div class="jobs" id="jobs" role="group" aria-label="Phần việc được giao"></div><label>Lời nhắn việc cần làm (không bắt buộc)<input name="note" maxlength="300" placeholder="Ví dụ: Rà email khối văn phòng trước thứ Sáu"></label><p class="err" id="fe" role="alert"></p><div class="ends"><button type="button" id="fx">Đóng</button><button class="main">Lưu tài khoản</button></div></form>
+<div id="pwd" hidden><h2 id="pt"></h2><p>Gửi riêng cho người dùng. Mật khẩu tạm <b>chỉ hiện một lần</b>, lần đầu đăng nhập phải đặt mật khẩu mới.</p><div class="pwbox"><span id="pe"></span><strong id="pp"></strong></div><div class="ends"><button type="button" id="pc">Chép thông tin đăng nhập</button><button type="button" class="main" id="px">Xong</button></div></div></dialog>
 </div><script src="/common.js"></script><script>
 let D, lat;
+const may = (...j) => D.me.top || j.some(x => D.me.jobs.includes(x));
 // Nhiều người điểm danh cùng lúc thì gộp lại, vẽ bảng tối đa mỗi giây một lần.
 const later = () => { lat = lat || setTimeout(() => { lat = 0; stats(); table(); }, 1000); };
 function msg(t, bad, items) { const m = $('#msg'); m.replaceChildren(); if (!t) return; const d = el('div', 'note' + (bad ? ' bad' : ''), t); if (items) { const u = el('ul'); items.slice(0, 15).forEach(x => u.append(el('li', '', x))); if (items.length > 15) u.append(el('li', '', `… và ${items.length - 15} lỗi khác`)); d.append(u); } m.append(d); }
@@ -68,14 +88,14 @@ function table() {
     const r = el('tr'), a = el('td', 'b'), s = el('button', '', 'Đổi ghế'), c = el('button', '', p.at ? 'Hủy điểm danh' : 'Điểm danh');
     s.onclick = () => { const v = prompt(`Ghế mới cho ${p.name} (để trống nếu bỏ ghế). Ghế đã có người thì hai người đổi chỗ cho nhau.`, p.seat); if (v !== null) act(p, { action: 'seat', seat: v }); };
     c.onclick = () => { if (!p.at || confirm(`Hủy điểm danh của ${p.name}?`)) act(p, { action: p.at ? 'out' : 'in' }); };
-    a.append(s, c); r.append(el('td', '', p.email), el('td', '', p.name), el('td', '', p.dept), el('td', '', p.seat || 'Chưa xếp'), el('td', p.at ? 'y' : 'mut', p.at ? `Có mặt ${hhmm(p.at)}` : 'Chưa đến'), a); return r;
+    if (may('danhsach')) a.append(s); if (may('diemdanh') || (!p.at && may('quet'))) a.append(c); r.append(el('td', '', p.email), el('td', '', p.name), el('td', '', p.dept), el('td', '', p.seat || 'Chưa xếp'), el('td', p.at ? 'y' : 'mut', p.at ? `Có mặt ${hhmm(p.at)}` : 'Chưa đến'), a); return r;
   }));
 }
 async function act(p, b) { const r = await api(b.action === 'in' ? '/api/manual' : '/api/person', { id: p.id, email: p.email, ...b }); if (r.error) msg(r.error, true); else msg(r.swapped ? `Đã đổi chỗ với ${r.swapped}. Thẻ đã in của hai người ghi ghế cũ.` : ''); }
 async function load() {
-  const r = await api('/api/admin'); if (!r.people) return; const first = !D; D = r; if (first || D.layout.free) $('#keep').checked = !!D.layout.free; const s = D.settings;
-  $('#company').textContent = s.company; $('#title').textContent = s.title; link(); $('#hostL').hidden = D.online; $('#vol').hidden = !D.volatile;
-  $('#hint').textContent = D.online ? `Mã QR dùng địa chỉ ${D.base}` : `Chốt địa chỉ này trước khi in thẻ. Mã quản trị cho máy khác: ${s.adminCode}`; $('#sample').hidden = !s.sample;
+  const r = await api('/api/admin'); if (!r.people) return; const first = !D; D = r; if (first || D.layout.free) $('#keep').checked = !!D.layout.free; const s = D.settings; rights();
+  $('#company').textContent = s.company; $('#title').textContent = s.title; if (D.link) link(); $('#hostL').hidden = D.online || !D.me.top; $('#vol').hidden = !D.volatile;
+  $('#hint').textContent = D.online ? `Mã QR dùng địa chỉ ${D.base}` : `Mã QR dùng địa chỉ ${D.base}.${s.adminCode ? ` Chốt địa chỉ này trước khi in thẻ. Mã quản trị cho máy khác: ${s.adminCode}` : ''}`; $('#sample').hidden = !s.sample;
   $('#os').textContent = s.open ? 'Điểm danh đang mở' : 'Điểm danh đang đóng'; $('#od').textContent = s.open ? 'CBNV quét mã ở sảnh và nhập email, hoặc lễ tân quét thẻ.' : 'Quét mã lúc này chưa được ghi nhận.'; $('#os').classList.toggle('on', s.open); $('#open').textContent = s.open ? 'Đóng điểm danh' : 'Mở điểm danh';
   const lost = !D.online && s.host && !D.ips.includes(s.host) && /^[\d.]+$/.test(s.host); $('#ipw').hidden = !lost;
   if (lost) $('#ipw').textContent = `Địa chỉ ${s.host} trong mã QR không còn là địa chỉ của máy này (hiện tại: ${D.ips.join(', ') || 'chưa có mạng'}). CBNV sẽ không mở được trang xem vị trí ngồi. Quét điểm danh vẫn dùng được.`;
@@ -127,11 +147,69 @@ $('#kpf').onchange = async e => {
   // Phiên đăng nhập đi theo bản sao lưu nên có thể phải đăng nhập lại.
   alert(`Đã khôi phục ${r.people} CBNV, ${r.present} người đã có mặt.`); location.reload();
 };
+// ---------- phần việc được giao ----------
+function rights() {
+  const m = D.me;
+  document.querySelectorAll('[data-p]').forEach(x => { x.hidden = !may(...x.dataset.p.split(' ')); });
+  document.querySelectorAll('[data-top]').forEach(x => { x.hidden = !m.top; });
+  $('#keep').disabled = !may('sodo'); if (!may('sodo')) $('#keep').checked = true;
+  $('#me').hidden = !!m.local; $('#men').textContent = m.name; $('#mee').textContent = m.email || ''; $('#mpw').hidden = !m.email;
+  $('#myjob').hidden = !m.note; $('#myjob').textContent = m.note ? `Việc của bạn: ${m.note}` : '';
+}
+$('#mlo').onclick = logout; $('#mpw').onclick = async () => { if (await passwordForm(false)) msg('Đã đổi mật khẩu.'); };
+
+// ---------- tài khoản ----------
+const HELP = { danhsach: 'Nạp file Excel, đổi ghế cho từng người', sodo: 'Kéo thả ghế, xếp người vào chỗ', diemdanh: 'Mở và đóng điểm danh, mã QR ở sảnh, link lễ tân, GPS, hủy điểm danh', quet: 'Quét mã của khách, tìm tên và ghi nhận tại bàn', baocao: 'Xuất báo cáo Excel, in thẻ, tải ảnh QR', thongtin: 'Tên đơn vị, tên hội nghị, logo', quantri: 'Làm mọi việc, gồm quản lý tài khoản, sao lưu và xóa kết quả' };
+let T, cur = null;
+const when = t => new Date(t).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
+async function accounts() {
+  const r = await api('/api/tai-khoan'); if (!r.users) return msg(r.error, true); T = r;
+  $('#tke').textContent = T.users.length ? '' : 'Chưa có tài khoản nào. Bấm "Thêm tài khoản" để giao việc cho HCNS.'; $('#tke').hidden = !!T.users.length; $('.tk').parentElement.hidden = !T.users.length;
+  $('#tkb').replaceChildren(...T.users.map(u => {
+    const r = el('tr'), n = el('td', '', u.name), j = el('td'), jb = el('div', 'jb'), s = el('td', u.locked ? 'lock' : u.must ? 'wait' : 'y', u.locked ? 'Đang khóa' : u.must ? 'Chưa đặt mật khẩu' : 'Đang dùng'), a = el('td'), b = el('div', 'b');
+    n.append(el('small', '', u.email)); for (const x of u.jobs) jb.append(el('i', x === 'quantri' ? 'top' : '', T.jobs[x])); j.append(jb); if (u.note) j.append(el('small', '', u.note));
+    s.append(el('small', '', u.last ? `Vào lần cuối ${when(u.last)}` : 'Chưa đăng nhập'));
+    const bt = (t, f, c) => { const x = el('button', c || '', t); x.onclick = f; b.append(x); };
+    bt('Sửa', () => edit(u));
+    if (u.email !== D.me.email) {
+      bt('Cấp lại mật khẩu', async () => { if (!confirm(`Cấp mật khẩu tạm mới cho ${u.name}? Mật khẩu cũ và các máy đang đăng nhập sẽ hết hiệu lực.`)) return; const r = await api('/api/tai-khoan', { action: 'cap-lai', email: u.email }); if (r.error) return msg(r.error, true); showPw(r); accounts(); });
+      bt(u.locked ? 'Mở khóa' : 'Khóa', async () => { const r = await api('/api/tai-khoan', { action: 'khoa', email: u.email }); if (r.error) msg(r.error, true); accounts(); });
+      bt('Xóa', async () => { if (!confirm(`Xóa tài khoản của ${u.name} (${u.email})? Nhật ký các việc đã làm vẫn được giữ.`)) return; const r = await api('/api/tai-khoan', { action: 'xoa', email: u.email }); if (r.error) msg(r.error, true); accounts(); }, 'bad');
+    }
+    a.append(b); r.append(n, j, s, a); return r;
+  }));
+  $('#acts').replaceChildren(...(T.acts.length ? T.acts : [{ what: 'Chưa có thao tác nào.' }]).map(x => { const r = el('tr'), w = el('td', '', x.what); w.style.whiteSpace = 'normal'; r.append(el('td', '', x.t ? when(x.t) : ''), el('td', '', x.who || ''), w); return r; }));
+}
+function edit(u) {
+  cur = u; const f = $('#fm'); f.hidden = false; $('#pwd').hidden = true; f.reset(); $('#fe').textContent = ''; $('#dt').textContent = u ? 'Sửa tài khoản' : 'Thêm tài khoản';
+  $('#jobs').replaceChildren(...Object.entries(T.jobs).map(([k, t]) => { const l = el('label'), i = el('input'); i.type = 'checkbox'; i.value = k; i.checked = !!u && u.jobs.includes(k); i.onchange = () => { $('#pre').value = ''; }; l.append(i, el('span', '', t), el('small', '', HELP[k])); return l; }));
+  if (u) { f.name.value = u.name; f.email.value = u.email; f.note.value = u.note || ''; }
+  $('#dlg').showModal();
+}
+function showPw(r) {
+  $('#fm').hidden = true; $('#pwd').hidden = false; $('#pt').textContent = `Mật khẩu tạm của ${r.user.name}`; $('#pe').textContent = r.user.email; $('#pp').textContent = r.password;
+  $('#pc').onclick = async () => { const t = `Tài khoản hệ thống điểm danh hội nghị\nMở: ${T.url}/#tk=${encodeURIComponent(r.user.email)}\nEmail: ${r.user.email}\nMật khẩu tạm: ${r.password}\nLần đầu đăng nhập cần đặt mật khẩu mới.`; try { await navigator.clipboard.writeText(t); $('#pc').textContent = 'Đã chép'; } catch { prompt('Chép thông tin này:', t); } };
+  $('#pc').textContent = 'Chép thông tin đăng nhập'; if (!$('#dlg').open) $('#dlg').showModal();
+}
+$('#add').onclick = () => edit(null); $('#fx').onclick = $('#px').onclick = () => $('#dlg').close(); $('#dlg').onclose = () => { $('#pp').textContent = ''; };
+$('#pre').onchange = e => { if (e.target.value) document.querySelectorAll('#jobs input').forEach(i => { i.checked = e.target.value.split(' ').includes(i.value); }); };
+$('#fm').onsubmit = async e => {
+  e.preventDefault(); const f = e.target, r = await api('/api/tai-khoan', { action: 'luu', old: cur ? cur.email : '', name: f.name.value, email: f.email.value, note: f.note.value, jobs: [...document.querySelectorAll('#jobs input:checked')].map(i => i.value) });
+  if (r.error) { $('#fe').textContent = r.error; return; }
+  if (r.password) showPw(r); else $('#dlg').close();
+  accounts();
+};
+function view() {
+  const t = location.hash === '#tai-khoan' && D.me.top; $('#vMain').hidden = t; $('#vTk').hidden = !t; msg('');
+  const h = document.querySelector('#side a[href="/"]'); h.classList.toggle('on', !t); $('#ntk').classList.toggle('on', t);
+  if (t) { accounts(); scrollTo(0, 0); } else { const x = /^#(nap|tu|set|ds)$/.test(location.hash) && $(location.hash); if (x && !x.hidden) x.scrollIntoView(); }
+}
+addEventListener('hashchange', () => { if (D) view(); });
 const linkUrl = () => D.link + ($('#ten').value.trim() ? '&ten=' + encodeURIComponent($('#ten').value.trim()) : '');
-function link() { const u = '/api/link.svg?ten=' + encodeURIComponent($('#ten').value.trim()) + '&v=' + D.settings.staffCode.length + D.link.slice(-3); if ($('#lqr').getAttribute('src') !== u) $('#lqr').src = u; }
+function link() { const u = '/api/link.svg?ten=' + encodeURIComponent($('#ten').value.trim()) + '&v=' + D.link.slice(-3); if ($('#lqr').getAttribute('src') !== u) $('#lqr').src = u; }
 let lt; $('#ten').oninput = () => { clearTimeout(lt); lt = setTimeout(link, 300); };
 $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(linkUrl()); msg('Đã chép link. Gửi riêng cho người được phân công.'); } catch { prompt('Chép link này:', linkUrl()); } };
 $('#nsc').onclick = async () => { if (!confirm('Hủy link cũ? Mọi điện thoại đang quét sẽ phải mở link mới.')) return; const r = await api('/api/new-staff-code', {}); await load(); msg(r.error || 'Đã tạo link mới. Link cũ không dùng được nữa.', r.error); };
 $('#reset').onclick = async () => { if (confirm('Xóa toàn bộ kết quả điểm danh? Hệ thống tự giữ một bản sao lưu trước khi xóa.')) { const r = await api('/api/reset', {}); msg(r.error || 'Đã xóa kết quả điểm danh.', r.error); } };
-needAdmin().then(async () => { await load(); const es = new EventSource('/api/events'); es.addEventListener('state', load); es.addEventListener('checkin', e => { const d = JSON.parse(e.data); if (D.people[d.id]) { D.people[d.id].at = d.at; later(); } }); });
+needAdmin().then(async () => { await load(); view(); const es = new EventSource('/api/events'); es.addEventListener('state', load); es.addEventListener('checkin', e => { const d = JSON.parse(e.data); if (D.people[d.id]) { D.people[d.id].at = d.at; later(); } }); });
 </script></body></html>

@@ -46,7 +46,7 @@ async function hello() {
   }
   $('#hello').classList.remove('show'); busy = false;
 }
-needLogin('/api/staff').then(() => {
+needLogin('/api/toi').then(() => {
 const es = new EventSource('/api/events');
 es.addEventListener('state', e => {
   st = JSON.parse(e.data); $('#company').textContent = st.company; $('#title').textContent = st.title;

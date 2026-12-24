@@ -13,6 +13,16 @@ MÀN HÌNH QR Ở SẢNH
    Có thể mở trên nhiều màn hình cùng lúc. Link có quyền lễ tân nên không gửi cho CBNV.
 2. Tắt chế độ tự tắt màn hình của máy. Đặt các màn hình cách xa nhau để khách không dồn một chỗ.
 
+TÀI KHOẢN VÀ PHÂN VIỆC (cho HCNS và người hỗ trợ)
+1. Đăng nhập bằng mã quản trị, bấm "Tài khoản" ở menu trái, bấm "Thêm tài khoản".
+2. Nhập họ tên, email, chọn nhanh vai trò hoặc tích từng phần việc, ghi lời nhắn việc cần làm nếu muốn.
+3. Hệ thống hiện mật khẩu tạm MỘT LẦN. Bấm "Chép thông tin đăng nhập" và gửi riêng cho người đó.
+   Lần đầu đăng nhập, người dùng phải tự đặt mật khẩu mới. Quên mật khẩu: bấm "Cấp lại mật khẩu".
+4. Mỗi người chỉ thấy phần việc được giao. Đổi phần việc hoặc khóa tài khoản có hiệu lực ngay.
+5. "Nhật ký thao tác" ghi ai đã nạp danh sách, đổi ghế, mở điểm danh, hủy điểm danh và lúc nào.
+Sai mật khẩu 8 lần thì tài khoản phải chờ tối đa 10 phút.
+Lễ tân chỉ hỗ trợ trong ngày hội nghị vẫn dùng link lễ tân, không cần tài khoản.
+
 KHOANH VÙNG GPS (không bắt buộc, chỉ dùng được khi chạy trên Railway)
 1. Trên Google Maps, bấm chuột phải vào hội trường, bấm dòng tọa độ để chép.
 2. Trang Quản trị, mục "Khoanh vùng GPS": dán tọa độ, để bán kính 200 đến 300 m, tích ô bật, bấm Lưu.

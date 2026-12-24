@@ -20,33 +20,82 @@ async function hashLogin() {
   if (r.error) alert(r.offline ? r.error : 'Link này không còn dùng được. Xin quản trị link mới.');
 }
 
-// Trả về dữ liệu của url khi đã đăng nhập đúng quyền; chưa thì hiện ô đăng nhập.
+// Che trang bằng một khung (đăng nhập, đổi mật khẩu, báo chưa có quyền) và trả lại trang khi xong.
+function gate(title) {
+  const f = el('form', 'login'), m = el('p', 'err'), rest = [...document.body.children];
+  m.setAttribute('role', 'alert'); f.append(el('h1', '', title));
+  rest.forEach(x => { x.dataset.h = x.hidden ? 1 : ''; x.hidden = true; });
+  document.body.append(f); document.body.classList.add('gate');
+  return { f, m, close() { f.remove(); document.body.classList.remove('gate'); rest.forEach(x => { x.hidden = !!x.dataset.h; }); },
+    field(txt, type, ac) { const l = el('label', '', txt), i = el('input'); i.type = type; i.autocomplete = ac; i.name = ac; l.append(i); f.append(l); return i; } };
+}
+const logout = async () => { await api('/api/dang-xuat', {}); location.reload(); };
+
+function loginForm(admin) {
+  return new Promise(done => {
+    const g = gate(admin ? 'Đăng nhập quản trị' : 'Đăng nhập điểm danh'), { f, m } = g, seg = el('div', 'seg2'), b = el('button', 'main', 'Vào hệ thống');
+    const tA = el('button', '', 'Tài khoản'), tB = el('button', '', admin ? 'Mã quản trị' : 'Mã lễ tân'); tA.type = tB.type = 'button'; seg.append(tA, tB); f.append(seg);
+    const mail = g.field('Email', 'email', 'username'), pw = g.field('Mật khẩu', 'password', 'current-password');
+    const n = admin ? null : g.field('Họ tên người quét (không bắt buộc)', 'text', 'name'), c = g.field(admin ? 'Mã quản trị' : 'Mã đăng nhập', 'password', 'off');
+    if (n) n.value = localStorage.getItem('ten') || '';
+    f.append(m, b);
+    const pre = new URLSearchParams(location.hash.slice(1)).get('tk'); let own;
+    const mode = v => {
+      own = v; tA.setAttribute('aria-pressed', v); tB.setAttribute('aria-pressed', !v); m.textContent = '';
+      for (const x of [mail, pw]) { x.parentElement.hidden = !v; x.required = v; }
+      for (const x of [n, c]) if (x) x.parentElement.hidden = v;
+      c.required = !v; (v ? (mail.value ? pw : mail) : c).focus();
+    };
+    mail.value = pre || localStorage.getItem('tk') || '';
+    tA.onclick = () => mode(true); tB.onclick = () => mode(false); mode(!!mail.value || localStorage.getItem('cach') !== 'ma');
+    f.onsubmit = async e => {
+      e.preventDefault(); b.disabled = true;
+      const r = await api('/api/login', own ? { email: mail.value, password: pw.value } : { code: c.value, name: n ? n.value : '' }); b.disabled = false;
+      if (r.error) { m.textContent = r.error; (own ? pw : c).select(); return; }
+      if (admin && r.role === 'staff') { m.textContent = 'Đây là mã của lễ tân, không mở được trang quản trị.'; return; }
+      if (n && !own) localStorage.setItem('ten', n.value.trim());
+      localStorage.setItem('cach', own ? 'tk' : 'ma'); if (own) localStorage.setItem('tk', mail.value.trim()); else localStorage.removeItem('tk');
+      if (pre) history.replaceState(null, '', location.pathname);
+      g.close(); done();
+    };
+  });
+}
+// first: lần đầu đăng nhập bằng mật khẩu tạm nên không hỏi lại mật khẩu cũ.
+function passwordForm(first) {
+  return new Promise(done => {
+    const g = gate(first ? 'Đặt mật khẩu của bạn' : 'Đổi mật khẩu'), { f, m } = g;
+    if (first) f.append(el('p', 'mut', 'Mật khẩu vừa dùng là mật khẩu tạm. Đặt mật khẩu mới để bắt đầu làm việc.'));
+    const old = first ? null : g.field('Mật khẩu hiện tại', 'password', 'current-password'), a = g.field('Mật khẩu mới (ít nhất 8 ký tự)', 'password', 'new-password'), z = g.field('Nhập lại mật khẩu mới', 'password', 'new-password');
+    const b = el('button', 'main', 'Lưu mật khẩu'), x = el('button', '', first ? 'Đăng xuất' : 'Quay lại'); x.type = 'button';
+    f.append(m, b, x); (old || a).focus();
+    x.onclick = () => { if (first) logout(); else { g.close(); done(false); } };
+    f.onsubmit = async e => {
+      e.preventDefault(); if (a.value !== z.value) { m.textContent = 'Hai lần nhập mật khẩu mới chưa giống nhau.'; return; }
+      b.disabled = true; const r = await api('/api/mat-khau', { cu: old ? old.value : '', moi: a.value }); b.disabled = false;
+      if (r.error) { m.textContent = r.error; return; }
+      g.close(); done(true);
+    };
+  });
+}
+function denied(text) {
+  const g = gate('Chưa được giao việc này'), a = el('a', 'btn', 'Về trang Tổng quan'), b = el('button', '', 'Đăng nhập tài khoản khác'); a.href = '/'; b.type = 'button'; b.onclick = logout;
+  g.f.append(el('p', '', text), a, b); return new Promise(() => {});
+}
+// Trả về dữ liệu của url khi đã đăng nhập đúng quyền; chưa thì hiện khung phù hợp.
 async function needLogin(url) {
   for (;;) {
     const r = await api(url);
-    if (!r.login) return r;
-    const admin = url === '/api/admin';
-    await new Promise(done => {
-      const f = el('form', 'login'), t = el('h1', '', admin ? 'Đăng nhập quản trị' : 'Đăng nhập điểm danh'), m = el('p'), b = el('button', 'main', 'Vào hệ thống');
-      const field = (txt, id, type, ac) => { const l = el('label', '', txt), i = el('input'); i.id = id; i.type = type; i.autocomplete = ac; l.append(i); f.append(l); return i; };
-      f.append(t);
-      const n = admin ? null : field('Họ tên người quét (không bắt buộc)', 'lgn', 'text', 'name'), c = field(admin ? 'Mã quản trị' : 'Mã đăng nhập', 'lgc', 'password', 'current-password');
-      if (n) n.value = localStorage.getItem('ten') || '';
-      m.className = 'err'; m.setAttribute('role', 'alert'); f.append(m, b);
-      const rest = [...document.body.children]; rest.forEach(x => { x.dataset.h = x.hidden ? 1 : ''; x.hidden = true; });
-      document.body.append(f); document.body.classList.add('gate'); c.focus();
-      f.onsubmit = async e => {
-        e.preventDefault(); b.disabled = true;
-        const r = await api('/api/login', { code: c.value, name: n ? n.value : '' }); b.disabled = false;
-        if (r.error) { m.textContent = r.error; c.select(); return; }
-        if (admin && r.role !== 'admin') { m.textContent = 'Đây là mã của người quét, không mở được trang quản trị.'; return; }
-        if (n) localStorage.setItem('ten', n.value.trim());
-        f.remove(); document.body.classList.remove('gate'); rest.forEach(x => { x.hidden = !!x.dataset.h; }); done();
-      };
-    });
+    if (r.login) await loginForm(url === '/api/admin');
+    else if (r.newPw) await passwordForm(true);
+    else if (r.denied) await denied(r.error);
+    else return r;
   }
 }
-const needAdmin = () => needLogin('/api/admin');
+async function needAdmin(job) {
+  const r = await needLogin('/api/admin');
+  if (job && !r.me.top && !r.me.jobs.includes(job)) await denied('Tài khoản của bạn chưa được giao phần việc này. Liên hệ người quản trị nếu cần.');
+  return r;
+}
 
 // Một ô trên sơ đồ, dùng chung cho màn chiếu, điện thoại và trang thiết kế.
 function mapItem(i, p, names = true) {

@@ -49,3 +49,4 @@ input:focus,select:focus{border-color:var(--teal)}
 .login{width:min(360px,92vw);margin:16vh auto 0;padding:24px;background:#fff;color:var(--ink);border:0;border-radius:16px;box-shadow:0 30px 70px -30px rgba(0,0,0,.6);display:grid;gap:14px;align-self:start;justify-self:center}
 .login h1{font-size:20px!important}.login input{color:var(--ink);background:#fff}.login .err{color:var(--bad);font-weight:600}.login .err:empty{display:none}
 body.gate{background:var(--mesh),var(--deep) fixed;min-height:100vh}.login:before{content:"";height:4px;border-radius:2px;background:var(--goldline)}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:#eaf0f6}.seg2 button{border-color:transparent;background:transparent;min-height:38px}.seg2 [aria-pressed=true]{background:#fff;color:var(--navy);font-weight:700;box-shadow:0 1px 3px rgba(11,31,69,.18)}

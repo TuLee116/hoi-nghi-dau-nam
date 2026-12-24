@@ -1,7 +1,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto'), zlib = require('zlib');
 const { exec } = require('child_process');
 const QRCode = require('qrcode'), JSZip = require('jszip');
-const xl = require('./lib/excel'), store = require('./lib/store');
+const xl = require('./lib/excel'), store = require('./lib/store'), acc = require('./lib/accounts');
 
 const PORT = Number(process.env.PORT) || store.db.settings.port;
 const PUB = path.join(__dirname, 'public');
@@ -21,18 +21,30 @@ const staffLink = ten => `${base()}/quet#ma=${store.db.settings.staffCode}${ten.
 const adminCode = () => process.env.ADMIN_PASSWORD || store.db.settings.adminCode;
 
 // ---------- quyền ----------
-// Hai quyền: "admin" toàn quyền; "staff" là người được phân công, chỉ quét mã và xem sơ đồ.
+// "admin" toàn quyền; "staff" vào bằng link lễ tân, chỉ quét mã và xem sơ đồ; "user" là tài khoản riêng,
+// chỉ làm được phần việc được giao.
 // Phiên đăng nhập ký bằng khóa có kèm mã đăng nhập: đổi mã thì phiên cũ hết hiệu lực.
-const sign = (role, txt) => crypto.createHmac('sha256', store.db.settings.secret + (role === 'admin' ? adminCode() : store.db.settings.staffCode)).update(role + '.' + txt).digest('hex');
+const sign = (role, txt, u) => crypto.createHmac('sha256', store.db.settings.secret + (role === 'user' ? u.email + u.hash : role === 'admin' ? adminCode() : store.db.settings.staffCode)).update(role + '.' + txt).digest('hex');
 const same = (a, b) => crypto.timingSafeEqual(crypto.createHash('sha256').update(String(a)).digest(), crypto.createHash('sha256').update(String(b)).digest());
 const isLocal = req => !HOSTED && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
   && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '');
 function userOf(req) {
-  if (isLocal(req)) return { role: 'admin', name: 'Quản trị' };
-  const m = /(?:^|;\s*)sid=(admin|staff)\.(([\w-]*)\.(\d+))\.([a-f0-9]{64})/.exec(req.headers.cookie || '');
-  if (!m || Number(m[4]) < Date.now() || !same(sign(m[1], m[2]), m[5])) return null;
-  return { role: m[1], name: Buffer.from(m[3], 'base64url').toString() };
+  if (isLocal(req)) return { role: 'admin', name: 'Quản trị', jobs: [], local: true };
+  const m = /(?:^|;\s*)sid=(admin|staff|user)\.(([\w-]*)\.(\d+))\.([a-f0-9]{64})/.exec(req.headers.cookie || '');
+  if (!m || Number(m[4]) < Date.now()) return null;
+  const name = Buffer.from(m[3], 'base64url').toString(), u = m[1] === 'user' ? acc.find(name) : null;
+  if (m[1] === 'user' && (!u || u.locked) || !same(sign(m[1], m[2], u), m[5])) return null;
+  if (u) return { role: u.jobs.includes('quantri') ? 'admin' : 'user', name: u.name, email: u.email, jobs: u.jobs, note: u.note, must: u.must };
+  return { role: m[1], name, jobs: m[1] === 'staff' ? ['quet'] : [] };
 }
+const can = (me, ...jobs) => !!me && (me.role === 'admin' || jobs.some(j => me.jobs.includes(j)));
+function openSession(res, role, who, u) {
+  const txt = `${Buffer.from(who).toString('base64url')}.${Date.now() + 7 * 864e5}`;
+  res.setHeader('Set-Cookie', `sid=${role}.${txt}.${sign(role, txt, u)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800${ONLINE.startsWith('https') ? '; Secure' : ''}`);
+}
+// Sai mật khẩu 8 lần thì tài khoản đó phải chờ, tối đa 10 phút.
+const wrong = new Map();
+setInterval(() => wrong.clear(), 10 * 60000).unref();
 
 // ---------- CBNV tự điểm danh ----------
 // Mã trên màn hình ở sảnh đổi mỗi 10 giây; mã vừa đổi vẫn được nhận thêm 20 giây cho máy mạng chậm.
@@ -161,27 +173,54 @@ async function api(req, res, url) {
     const who = db.people.find(x => x.token === m[1]);
     if (!who) return json(res, 404, { error: 'Mã QR không có trong danh sách. Vui lòng liên hệ bàn lễ tân.' });
     if (m[2]) return qrSvg(res, who);
-    return json(res, 200, { person: card(who), company: db.settings.company, title: db.settings.title, layout: plan(), staff: !!me });
+    return json(res, 200, { person: card(who), company: db.settings.company, title: db.settings.title, layout: plan(), staff: can(me, 'quet', 'diemdanh') });
   }
   if (p === '/api/login' && post) {
-    const b = await jbody(req), code = String(b.code || '').trim(), name = String(b.name || '').trim().slice(0, 60);
+    const b = await jbody(req);
+    if (b.email) {
+      const key = String(b.email).trim().toLowerCase().slice(0, 120);
+      if ((wrong.get(key) || 0) >= 8) return json(res, 429, { error: 'Sai mật khẩu quá nhiều lần. Vui lòng chờ 10 phút hoặc xin cấp lại mật khẩu.' });
+      wrong.set(key, (wrong.get(key) || 0) + 1);
+      const u = acc.find(key);
+      if (!(await acc.check(u, b.password))) { await new Promise(r => setTimeout(r, 500)); return json(res, 401, { error: 'Email hoặc mật khẩu không đúng.' }); }
+      wrong.delete(key);
+      if (u.locked) return json(res, 403, { error: 'Tài khoản này đang bị khóa. Liên hệ người quản trị.' });
+      u.last = Date.now(); store.save(); openSession(res, 'user', u.email, u);
+      return json(res, 200, { ok: true, role: 'user' });
+    }
+    const code = String(b.code || '').trim(), name = String(b.name || '').trim().slice(0, 60);
     const role = same(code, adminCode()) ? 'admin' : same(code.toUpperCase(), db.settings.staffCode) ? 'staff' : '';
     if (!role) { await new Promise(r => setTimeout(r, 700)); return json(res, 401, { error: 'Mã đăng nhập không đúng.' }); }
-    const txt = `${Buffer.from(name || (role === 'admin' ? 'Quản trị' : 'Lễ tân')).toString('base64url')}.${Date.now() + 7 * 864e5}`;
-    res.setHeader('Set-Cookie', `sid=${role}.${txt}.${sign(role, txt)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800${ONLINE.startsWith('https') ? '; Secure' : ''}`);
+    openSession(res, role, name || (role === 'admin' ? 'Quản trị' : 'Lễ tân'));
     return json(res, 200, { ok: true, role });
   }
 
+  if (p === '/api/dang-xuat' && post) { res.setHeader('Set-Cookie', 'sid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { ok: true }); }
+
   // ----- từ đây phải đăng nhập -----
   if (!me) return json(res, 401, { error: 'Cần đăng nhập.', login: true });
+  if (p === '/api/mat-khau' && post) {
+    const u = me.email && acc.find(me.email), b = await jbody(req), moi = String(b.moi || '');
+    if (!u) return json(res, 400, { error: 'Chỉ tài khoản riêng mới đổi mật khẩu tại đây.' });
+    if (!me.must && !(await acc.check(u, b.cu))) { await new Promise(r => setTimeout(r, 500)); return json(res, 400, { error: 'Mật khẩu hiện tại không đúng.' }); }
+    if (moi.length < 8 || moi.length > 200) return json(res, 400, { error: 'Mật khẩu mới cần ít nhất 8 ký tự.' });
+    if (moi.toLowerCase() === u.email || await acc.check(u, moi)) return json(res, 400, { error: 'Mật khẩu mới phải khác mật khẩu cũ và khác email.' });
+    await acc.setPassword(u, moi, false); acc.note(me, 'Đổi mật khẩu của mình'); store.save();
+    openSession(res, 'user', u.email, u);
+    return json(res, 200, { ok: true });
+  }
+  if (me.must) return json(res, 403, { error: 'Cần đổi mật khẩu trước khi làm việc.', newPw: true });
+  const deny = () => json(res, 403, { error: 'Tài khoản của bạn chưa được giao phần việc này.', ...(me.role === 'staff' ? { login: true } : { denied: true }) });
 
   if (p === '/api/events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.write('retry: 1500\n\n');
     send(res, 'state', screenState());
-    clients.add(res); req.on('close', () => clients.delete(res));
+    res.email = me.email; clients.add(res); req.on('close', () => clients.delete(res));
     return;
   }
+  if (p === '/api/toi') return json(res, 200, { me });
+  if (['/api/ma', '/api/staff', '/api/scan', '/api/manual', '/api/wrong'].includes(p) && !can(me, 'quet', 'diemdanh')) return deny();
   // Màn hình QR ở sảnh: mã hiện tại và số mili giây còn lại trước khi đổi.
   if (p === '/api/ma') {
     const s = db.settings, code = liveCode(), left = TICK - Date.now() % TICK;
@@ -215,13 +254,18 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, undone });
   }
 
-  // ----- từ đây chỉ dành cho quản trị -----
-  if (me.role !== 'admin') return json(res, 403, { error: 'Trang này cần mã quản trị.', login: true });
+  // ----- từ đây dành cho quản trị và tài khoản được giao việc; link lễ tân không vào được -----
+  if (me.role === 'staff') return json(res, 403, { error: 'Trang này cần tài khoản hoặc mã quản trị.', login: true });
+  const top = me.role === 'admin';
+  const NEED = { '/api/mau.xlsx': 'danhsach', '/api/import': 'danhsach', '/api/nen': 'sodo', '/api/layout': 'sodo', '/api/link.svg': 'diemdanh',
+    '/api/qr.zip': 'baocao', '/api/qr.svg': 'baocao', '/api/baocao.xlsx': 'baocao', '/api/logo': 'thongtin', '/api/admin': 'any', '/api/person': 'any', '/api/settings': 'any' };
+  if (!top && NEED[p] !== 'any' && !(NEED[p] && can(me, NEED[p]))) return deny();
 
-  if (p === '/api/admin') return json(res, 200, { rev: db.rev, layout: db.layout, host: host(), ips: ips(), port: PORT, base: base(), link: staffLink(''), https: HTTPS, online: HOSTED, logo: logoTag(),
+  if (p === '/api/admin') return json(res, 200, { me: { ...me, top }, rev: db.rev, layout: db.layout, host: host(), ips: ips(), port: PORT, base: base(), link: can(me, 'diemdanh') ? staffLink('') : '', https: HTTPS, online: HOSTED, logo: logoTag(),
     volatile: HOSTED && !store.usesPg && !process.env.RAILWAY_VOLUME_MOUNT_PATH && !process.env.DATA_DIR,
-    settings: { ...db.settings, secret: undefined, logo: undefined, adminCode: HOSTED ? undefined : adminCode() },
-    seats: db.layout.items.filter(i => i.seat).length, people: db.people.map((x, id) => ({ id, ...x })) });
+    settings: { ...db.settings, secret: undefined, logo: undefined, users: undefined, acts: undefined, staffCode: top ? db.settings.staffCode : undefined, adminCode: HOSTED || !top ? undefined : adminCode() },
+    seats: db.layout.items.filter(i => i.seat).length, people: db.people.map((x, id) => (top ? { id, ...x } : full(x))) });
+  if (p === '/api/tai-khoan' && !post) return json(res, 200, { jobs: acc.JOBS, users: acc.list().map(acc.view), acts: (db.settings.acts || []).slice(0, 100), url: base() });
   if (p === '/api/saoluu.json') { const all = await store.exportAll(); res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="data.json"' }); return res.end(all); }
   if (p === '/api/qr.zip') {
     const z = new JSZip(), safe = s => String(s).replace(/[<>:"/\\|?*\x00-\x1f]/g, '-');
@@ -249,17 +293,45 @@ async function api(req, res, url) {
   }
   if (!post) return json(res, 404, { error: 'Không tìm thấy.' });
 
+  if (p === '/api/tai-khoan') {
+    const b = await jbody(req), u = acc.find(b.old || b.email), bye = x => { for (const c of clients) if (c.email === x) c.end(); };
+    if (b.action === 'luu') {
+      const v = acc.clean(b); if (v.error) return json(res, 400, v);
+      if (b.old && !u) return json(res, 409, { error: 'Tài khoản vừa bị xóa ở nơi khác. Hãy tải lại trang.' });
+      const dup = acc.find(v.email); if (dup && (!b.old || dup !== u)) return json(res, 409, { error: 'Email này đã có tài khoản.' });
+      if (u && u.email === me.email && !v.jobs.includes('quantri')) return json(res, 400, { error: 'Không tự bỏ quyền quản trị của chính mình.' });
+      const work = v.jobs.map(j => acc.JOBS[j]).join(', ');
+      if (u) { const was = u.email; Object.assign(u, v); if (was !== u.email || !v.jobs.length) bye(was); acc.note(me, `Sửa tài khoản ${u.name}: ${work}`); store.save(); return json(res, 200, { ok: true }); }
+      const pw = store.newCode(10), n = { ...v, created: Date.now() };
+      await acc.setPassword(n, pw, true);
+      if (acc.find(v.email)) return json(res, 409, { error: 'Email này đã có tài khoản.' });
+      acc.list().push(n); acc.note(me, `Tạo tài khoản ${n.name}: ${work}`); store.save();
+      return json(res, 200, { ok: true, password: pw, user: acc.view(n) });
+    }
+    if (!u) return json(res, 409, { error: 'Không còn tài khoản này. Hãy tải lại trang.' });
+    if (u.email === me.email) return json(res, 400, { error: 'Không làm việc này với tài khoản đang dùng.' });
+    if (b.action === 'cap-lai') {
+      const pw = store.newCode(10); await acc.setPassword(u, pw, true); wrong.delete(u.email); bye(u.email);
+      acc.note(me, `Cấp lại mật khẩu cho ${u.name}`); store.save();
+      return json(res, 200, { ok: true, password: pw, user: acc.view(u) });
+    }
+    if (b.action === 'khoa') { u.locked = !u.locked; if (u.locked) bye(u.email); acc.note(me, `${u.locked ? 'Khóa' : 'Mở khóa'} tài khoản ${u.name}`); store.save(); return json(res, 200, { ok: true }); }
+    if (b.action === 'xoa') { db.settings.users = acc.list().filter(x => x !== u); bye(u.email); acc.note(me, `Xóa tài khoản ${u.name}`); store.save(); return json(res, 200, { ok: true }); }
+    return json(res, 400, { error: 'Yêu cầu không hợp lệ.' });
+  }
   if (p === '/api/import') {
+    if (!url.searchParams.get('keep') && !can(me, 'sodo')) return json(res, 403, { error: 'Bạn chưa được giao việc thiết kế sơ đồ, nên hãy tích "Giữ sơ đồ hiện tại, chỉ cập nhật danh sách".' });
     const data = await xl.readWorkbook(await body(req), url.searchParams.get('keep') ? db.layout : null);
     if (data.errors.length) return json(res, 400, { errors: data.errors });
     const r = store.importData(data);
-    db.settings.sample = false; store.save(); refresh();
+    db.settings.sample = false; acc.note(me, `Nạp danh sách ${r.people} người${url.searchParams.get('keep') ? '' : ` và sơ đồ ${r.seats} ghế`}`); store.save(); refresh();
     return json(res, 200, r);
   }
   if (p === '/api/khoi-phuc') {
     let d; try { d = JSON.parse((await body(req, 30e6)).toString()); } catch (e) { if (e.status) throw e; }
     const r = await store.restore(d);
     if (r.error) return json(res, 400, r);
+    acc.note(me, 'Khôi phục từ bản sao lưu'); store.save();
     tries.clear(); refresh();
     return json(res, 200, r);
   }
@@ -268,6 +340,7 @@ async function api(req, res, url) {
     const img = await body(req, 1e6);
     if (img.length && (img.length < 60 || img.readUInt32BE(0) !== 0x89504e47)) return json(res, 400, { error: 'Logo không hợp lệ.' });
     if (img.length) db.settings.logo = img.toString('base64'); else delete db.settings.logo;
+    acc.note(me, img.length ? 'Đổi logo' : 'Bỏ logo');
     store.save();
     return json(res, 200, { ok: true });
   }
@@ -285,7 +358,7 @@ async function api(req, res, url) {
     // Không ghi đè khi máy khác vừa đổi chỗ hoặc nạp danh sách.
     if (b.rev !== db.rev) return json(res, 409, { stale: true, error: 'Sơ đồ hoặc chỗ ngồi vừa được thay đổi ở nơi khác nên chưa lưu được. Tải lại trang để lấy bản mới nhất rồi chỉnh tiếp.' });
     store.saveLayout(r.layout, b.seats && typeof b.seats === 'object' ? b.seats : {});
-    db.settings.sample = db.settings.sample && db.people.some(x => x.email === 'mau001@example.com'); store.save(); refresh();
+    db.settings.sample = db.settings.sample && db.people.some(x => x.email === 'mau001@example.com'); acc.note(me, `Lưu sơ đồ ${db.layout.items.filter(i => i.seat).length} ghế`); store.save(); refresh();
     return json(res, 200, { ok: true, rev: db.rev });
   }
   const b = await jbody(req), who = db.people[b.id];
@@ -293,22 +366,28 @@ async function api(req, res, url) {
     // Kiểm tra cả mã NV vì danh sách có thể vừa được nạp lại ở máy khác.
     if (!who || who.email !== b.email) return json(res, 409, { error: 'Danh sách vừa thay đổi. Hãy tải lại trang.' });
     let r = {};
+    if (!can(me, b.action === 'seat' ? 'danhsach' : 'diemdanh')) return deny();
+    const was = who.seat;
     if (b.action === 'out') { store.clear(who); store.save(); }
     else if (b.action === 'seat') r = store.setSeat(who, String(b.seat || '').trim());
     if (r.error) return json(res, 409, r);
+    acc.note(me, b.action === 'out' ? `Hủy điểm danh ${who.name} (${who.email})` : `Đổi ghế ${who.name} (${who.email}): ${was || 'chưa xếp'} sang ${who.seat || 'chưa xếp'}`); store.save();
     refresh();
     return json(res, 200, { ...r, person: card(who) });
   }
   if (p === '/api/settings') {
-    const s = db.settings;
+    const s = db.settings, info = 'company' in b || 'title' in b, run = 'open' in b || 'gps' in b;
+    if (info && !can(me, 'thongtin') || run && !can(me, 'diemdanh')) return deny();
     for (const k of ['company', 'title']) if (typeof b[k] === 'string' && b[k].trim()) s[k] = b[k].trim().slice(0, 120);
-    if (typeof b.host === 'string' && /^[\w.-]*$/.test(b.host)) s.host = b.host;
-    if (typeof b.open === 'boolean') s.open = b.open;
+    if (top && typeof b.host === 'string' && /^[\w.-]*$/.test(b.host)) s.host = b.host;
+    if (typeof b.open === 'boolean') { s.open = b.open; acc.note(me, b.open ? 'Mở điểm danh' : 'Đóng điểm danh'); }
+    if (info) acc.note(me, 'Sửa thông tin hội nghị');
     if (b.gps && typeof b.gps === 'object') {
       const { lat, lng, r } = b.gps, on = !!b.gps.on;
       const fine = [lat, lng, r].every(Number.isFinite) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && r >= 50 && r <= 5000;
       if (!fine && on) return json(res, 400, { error: 'Cần nhập đúng tọa độ hội trường và bán kính từ 50 đến 5000 m.' });
       if (on && !HTTPS) return json(res, 400, { error: 'Điện thoại chỉ cho lấy vị trí khi trang có HTTPS. Hãy chạy trên Railway để dùng khoanh vùng GPS.' });
+      acc.note(me, on ? `Bật khoanh vùng GPS ${r} m` : 'Tắt khoanh vùng GPS');
       s.gps = fine ? { on, lat, lng, r } : { ...s.gps, on: false };
     }
     store.save(); refresh();
@@ -318,11 +397,12 @@ async function api(req, res, url) {
     store.backup();
     db.people.forEach(store.clear); tries.clear();
     db.log = [];
+    acc.note(me, 'Xóa toàn bộ kết quả điểm danh');
     store.save(); refresh();
     return json(res, 200, { ok: true });
   }
   if (p === '/api/new-staff-code') {
-    db.settings.staffCode = store.newCode(8); store.save();
+    db.settings.staffCode = store.newCode(8); acc.note(me, 'Tạo link lễ tân mới'); store.save();
     return json(res, 200, { ok: true });
   }
   json(res, 404, { error: 'Không tìm thấy.' });
